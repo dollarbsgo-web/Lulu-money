@@ -7,6 +7,7 @@ import {doc,setDoc} from "firebase/firestore";
 import {db} from "./firebase";
 import {useSettings} from "./data";
 import {useAuth,normPhone,validPhone} from "./auth";
+import {Safe} from "../components/Safe";
 export const taka=(p:number)=>"৳"+((p||0)/100).toLocaleString("en-IN",{maximumFractionDigits:2});
 export const STATUS:any={pending:["অপেক্ষমাণ","bg-amber-100 text-amber-700"],processing:["প্রক্রিয়াধীন","bg-blue-100 text-blue-700"],completed:["সম্পন্ন","bg-green-100 text-green-700"],rejected:["বাতিল","bg-red-100 text-red-700"],need_info:["তথ্য প্রয়োজন","bg-purple-100 text-purple-700"]};
 export const Badge=({s}:{s:string})=>{const x=STATUS[s]||[s,"bg-slate-100"];return <span className={`pill ${x[1]}`}>{x[0]}</span>;};
@@ -29,10 +30,10 @@ export function NeedPhone(){
   {e&&<p className="text-red-600 text-sm mt-2">{e}</p>}<button className="btn mt-3" onClick={save}>নম্বর সংরক্ষণ করুন</button></div>;}
 export function Shell({children,title,back}:{children:ReactNode;title?:string;back?:boolean}){
  const s=useSettings();const {user,profile}=useAuth();const r=useRouter();const path=usePathname();
- useEffect(()=>{document.title=s?.brandName||"DigiDollar";},[s]);
+ useEffect(()=>{document.title=String(s?.brandName||"DigiDollar");},[s]);
  const nav:any[]=[["/","হোম",Home],["/orders","অর্ডার",ClipboardList],["/support","সাপোর্ট",Headphones],[user?"/account":"/login","অ্যাকাউন্ট",User]];
  const on=(h:string)=>h==="/"?path==="/":path.startsWith(h)||(h==="/login"&&path==="/signup");
- const brand=s?.brandName||"DigiDollar";
+ const brand=String(s?.brandName||"DigiDollar");
  const L=(u?:string,I?:any)=>u?<a href={u} target="_blank" rel="noreferrer" className="w-11 h-11 rounded-xl border border-white/20 flex items-center justify-center text-white"><I size={20}/></a>:null;
  return <div className="min-h-screen bg-bg"><div className="mx-auto max-w-[480px] md:max-w-3xl lg:max-w-5xl bg-bg min-h-screen pb-24 relative">
   <header className="sticky top-0 z-30 bg-white/95 backdrop-blur flex items-center justify-between px-4 py-2 shadow-sm">
@@ -40,14 +41,14 @@ export function Shell({children,title,back}:{children:ReactNode;title?:string;ba
    <Link href={user?"/account":"/login"} className="w-11 h-11 rounded-full bg-indigo-500 text-white font-bold flex items-center justify-center">{user?(profile?.name||"U").slice(0,1).toUpperCase():<User size={20}/>}</Link>
   </header>
   {(back||title)&&<div className="flex items-center gap-3 px-4 pt-4">{back&&<button onClick={()=>r.back()} className="w-10 h-10 rounded-full bg-white shadow-card flex items-center justify-center" aria-label="পিছনে"><ArrowLeft size={20}/></button>}<h1 className="font-bold text-xl text-navy">{title}</h1></div>}
-  <main className="px-4 pb-6">{children}</main>
-  <footer className="bg-navy text-white mt-8 px-5 py-8 rounded-t-3xl">
+  <main className="px-4 pb-6"><Safe name="পেজ">{children}</Safe></main>
+  <Safe name="ফুটার"><footer className="bg-navy text-white mt-8 px-5 py-8 rounded-t-3xl">
    <h3 className="font-bold text-lg">যোগাযোগ</h3><p className="text-sm text-slate-300 mt-1">যেকোনো সমস্যায় আমাদের সাপোর্টে যোগাযোগ করুন।</p>
    <div className="flex gap-3 mt-4">{L(s?.facebook,Facebook)}{L(s?.instagram,Instagram)}{s?.email&&L("mailto:"+s.email,Mail)}{L(s?.telegram,Send)}</div>
    <div className="mt-5 grid gap-3">{s?.whatsapp&&<a href={String(s.whatsapp).startsWith("http")?s.whatsapp:`https://wa.me/${String(s.whatsapp).replace(/\D/g,"")}`} target="_blank" rel="noreferrer" className="border border-white/25 rounded-xl p-3 flex items-center gap-3"><MessageCircle/><span>WhatsApp হেল্পলাইন{s.hours?` [${s.hours}]`:""}</span></a>}
     {s?.phone&&<a href={`tel:${s.phone}`} className="border border-white/25 rounded-xl p-3 flex items-center gap-3"><Phone/><span>{s.phone}</span></a>}</div>
-   <div className="mt-6 pt-4 border-t border-white/10 text-xs text-slate-300 flex flex-wrap gap-x-4 gap-y-1"><Link href="/terms">শর্তাবলি</Link><Link href="/privacy">গোপনীয়তা নীতি</Link><span>{s?.footerText||`© ${new Date().getFullYear()} ${brand}। সর্বস্বত্ব সংরক্ষিত।`}</span></div>
-  </footer>
+   <div className="mt-6 pt-4 border-t border-white/10 text-xs text-slate-300 flex flex-wrap gap-x-4 gap-y-1"><Link href="/terms">শর্তাবলি</Link><Link href="/privacy">গোপনীয়তা নীতি</Link><span>{String(s?.footerText||`© ${new Date().getFullYear()} ${brand}। সর্বস্বত্ব সংরক্ষিত।`)}</span></div>
+  </footer></Safe>
   <Link href="/support" className="fixed right-3 bottom-20 z-30 flex items-center gap-2"><span className="bg-red-600 text-white text-sm px-3 py-2 rounded-md shadow">সাহায্য লাগবে?</span><span className="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg"><Phone size={20}/></span></Link>
   <nav className="fixed bottom-0 inset-x-0 z-40"><div className="mx-auto max-w-[480px] md:max-w-3xl lg:max-w-5xl bg-white border-t grid grid-cols-4">
    {nav.map(([h,l,I])=><Link key={l} href={h} className={`py-2.5 flex flex-col items-center text-xs gap-1 ${on(h)?"text-primary font-bold":"text-navy"}`}><I size={22}/>{l}</Link>)}
