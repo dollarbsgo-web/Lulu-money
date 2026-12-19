@@ -1,8 +1,7 @@
 "use client";
-import {MessageCircle,Send,Phone,Facebook,Instagram,Mail} from "lucide-react";
-import {Shell,Empty} from "@/lib/ui";import {useSettings} from "@/lib/data";
+import {MessageCircle,Mail,Facebook,Smartphone} from "lucide-react";
+import {Shell,S,waLink} from "@/lib/ui";import {useSettings} from "@/lib/data";
 export default function P(){const s=useSettings();
- const wa=s?.whatsapp?(String(s.whatsapp).startsWith("http")?s.whatsapp:`https://wa.me/${String(s.whatsapp).replace(/\D/g,"")}`):"";
- const L:any[]=[[wa,"WhatsApp",MessageCircle],[s?.telegram,"Telegram",Send],[s?.phone&&`tel:${s.phone}`,s?.phone?`ফোন: ${s.phone}`:"ফোন",Phone],[s?.facebook,"Facebook",Facebook],[s?.instagram,"Instagram",Instagram],[s?.email&&`mailto:${s.email}`,s?.email||"ইমেইল",Mail]].filter(x=>x[0]);
- return <Shell back title="সাপোর্ট">{s?.hours&&<p className="text-sm text-slate-500 mt-3">সাপোর্টের সময়: {s.hours}</p>}
-  {L.length?<div className="grid gap-3 mt-4">{L.map(([h,t,I]:any)=><a key={t} href={h} target="_blank" rel="noreferrer" className="card p-4 flex items-center gap-3"><span className="w-11 h-11 rounded-full bg-sky-50 text-primary flex items-center justify-center"><I size={20}/></span><b className="text-navy">{t}</b></a>)}</div>:<div className="mt-4"><Empty text="সাপোর্টের যোগাযোগ তথ্য এখনো যোগ করা হয়নি।"/></div>}</Shell>;}
+ const L:any[]=[[waLink(s,"আমার সাহায্য দরকার"),"WhatsApp Support",`+${S(s.whatsapp)}`,MessageCircle],[`mailto:${S(s.email)}`,"Email Support",S(s.email),Mail],[S(s.facebook),"Facebook Page","আমাদের পেজে মেসেজ দিন",Facebook],[S(s.appUrl),"Android App","Google Play থেকে ডাউনলোড",Smartphone]];
+ return <Shell back title="সাপোর্ট"><div className="card p-4 mt-4 text-sm text-slate-600">যেকোনো সমস্যায় সরাসরি যোগাযোগ করুন। অর্ডারের সমস্যা হলে অর্ডার আইডি জানাবেন।{s.hours&&<p className="mt-2 font-semibold text-navy">সময়: {S(s.hours)}</p>}</div>
+  <div className="grid gap-3 mt-4">{L.map(([h,t,d,I])=><a key={t} href={h} target="_blank" rel="noreferrer" className="card p-4 flex items-center gap-3"><span className="w-11 h-11 rounded-full bg-sky-50 text-primary flex items-center justify-center"><I size={20}/></span><div><b className="text-navy block">{t}</b><span className="text-xs text-slate-500">{d}</span></div></a>)}</div></Shell>;}

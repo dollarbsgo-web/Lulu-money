@@ -8,3 +8,5 @@
 }
 body{@apply text-slate-800 antialiased;}
 .noscroll::-webkit-scrollbar{display:none}
+@keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.marq{display:flex;width:max-content;animation:marq 30s linear infinite}

@@ -1,0 +1,13 @@
+import {collection,doc,writeBatch,serverTimestamp,Timestamp} from "firebase/firestore";
+import {db} from "./firebase";
+export async function uploadProof(file:File):Promise<string>{
+ const fd=new FormData();fd.append("file",file);
+ const r=await fetch("/api/upload",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+ if(!r.ok||!j.url)throw new Error(j.error||"ছবি আপলোড হয়নি। আবার চেষ্টা করুন।");return j.url;}
+export async function placeOrder(uid:string,pmId:string,tx:string,data:any):Promise<string>{
+ const ref=doc(collection(db,"orders"));const txKey=`${pmId}_${tx.trim().toUpperCase().replace(/\s+/g,"")}`;
+ const b=writeBatch(db);
+ b.set(doc(db,"txIds",txKey),{orderId:ref.id,userId:uid,createdAt:serverTimestamp()});
+ b.set(ref,{...data,userId:uid,txKey,transactionId:tx.trim(),status:"pending",statusHistory:[{status:"pending",at:Timestamp.now()}],createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+ await b.commit();return ref.id;}
+export const orderErr=(e:any)=>e?.code==="permission-denied"?"অর্ডার জমা হয়নি। এই ট্রানজেকশন আইডি আগে ব্যবহার হয়ে থাকতে পারে, অথবা Firestore Rules এখনো Publish করা হয়নি।":(e?.message||"ত্রুটি হয়েছে।");

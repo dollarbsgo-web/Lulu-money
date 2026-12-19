@@ -1,15 +1,19 @@
 "use client";
 import Link from "next/link";
-import {usePathname,useRouter} from "next/navigation";
+import {usePathname} from "next/navigation";
 import {useEffect,useState,ReactNode} from "react";
-import {Home,ClipboardList,Headphones,User,ArrowLeft,Loader2,Phone,Facebook,Instagram,Mail,Send,MessageCircle} from "lucide-react";
+import {Home,CreditCard,ClipboardList,Wallet,User,ArrowLeft,Loader2,Bell,BellRing,Phone,Mail,Facebook,MessageCircle,Smartphone} from "lucide-react";
 import {doc,setDoc} from "firebase/firestore";
 import {db} from "./firebase";
-import {useSettings} from "./data";
+import {useSettings,useBalance,useNotifs} from "./data";
 import {useAuth,normPhone,validPhone} from "./auth";
 import {Safe} from "../components/Safe";
+import {Avatar} from "../components/Avatar";
+import {enablePush} from "./push";
+export const S=(v:any)=>v==null||typeof v==="object"?"":String(v);
 export const taka=(p:number)=>"৳"+((p||0)/100).toLocaleString("en-IN",{maximumFractionDigits:2});
-export const STATUS:any={pending:["অপেক্ষমাণ","bg-amber-100 text-amber-700"],processing:["প্রক্রিয়াধীন","bg-blue-100 text-blue-700"],completed:["সম্পন্ন","bg-green-100 text-green-700"],rejected:["বাতিল","bg-red-100 text-red-700"],need_info:["তথ্য প্রয়োজন","bg-purple-100 text-purple-700"]};
+export const waLink=(s:any,msg?:string)=>`https://wa.me/${S(s?.whatsapp).replace(/\D/g,"")}${msg?`?text=${encodeURIComponent(msg)}`:""}`;
+export const STATUS:any={pending:["অপেক্ষমাণ","bg-amber-100 text-amber-700"],processing:["প্রসেসিং","bg-blue-100 text-blue-700"],completed:["সম্পন্ন","bg-green-100 text-green-700"],rejected:["বাতিল","bg-red-100 text-red-700"],need_info:["তথ্য প্রয়োজন","bg-purple-100 text-purple-700"]};
 export const Badge=({s}:{s:string})=>{const x=STATUS[s]||[s,"bg-slate-100"];return <span className={`pill ${x[1]}`}>{x[0]}</span>;};
 export function Img({src,alt,className=""}:{src?:string;alt?:string;className?:string}){
  const [bad,setBad]=useState(false);
@@ -18,7 +22,7 @@ export function Img({src,alt,className=""}:{src?:string;alt?:string;className?:s
 export const Loading=()=><div className="flex justify-center py-16 text-primary"><Loader2 className="animate-spin"/></div>;
 export const Empty=({text}:{text:string})=><div className="card p-8 text-center text-slate-500 text-sm">{text}</div>;
 export const Sec=({title,href,children}:{title:string;href?:string;children:ReactNode})=>
- <section className="px-4 mt-6"><div className="flex justify-between items-center mb-3"><h2 className="font-bold text-navy text-lg">{title}</h2>{href&&<Link href={href} className="text-primary text-sm font-semibold">সব দেখুন</Link>}</div>{children}</section>;
+ <section className="mt-7"><div className="flex justify-between items-center mb-3"><h2 className="font-bold text-navy text-lg">{title}</h2>{href&&<Link href={href} className="text-primary text-sm font-semibold">সব দেখুন</Link>}</div>{children}</section>;
 export const Step=({n,title,children}:{n:number;title:string;children:ReactNode})=>
  <div className="card p-4 mt-4"><div className="flex items-center gap-3 mb-3"><span className="w-7 h-7 rounded-full bg-primary text-white text-sm font-bold flex items-center justify-center">{n}</span><h3 className="font-bold text-navy">{title}</h3></div>{children}</div>;
 export function NeedPhone(){
@@ -28,28 +32,68 @@ export function NeedPhone(){
  return <div className="card p-4 mt-4"><h3 className="font-bold text-navy mb-1">মোবাইল নম্বর দিন</h3><p className="text-sm text-slate-500 mb-3">অর্ডারের জন্য আপনার নম্বর প্রয়োজন।</p>
   <input className="input" inputMode="numeric" placeholder="01XXXXXXXXX" value={p} onChange={x=>setP(x.target.value)}/>
   {e&&<p className="text-red-600 text-sm mt-2">{e}</p>}<button className="btn mt-3" onClick={save}>নম্বর সংরক্ষণ করুন</button></div>;}
+export function Logo({h=44,dark=false}:{h?:number;dark?:boolean}){const s=useSettings();const b=S(s.brandName)||"DigiDollar";
+ return s.logoUrl?<img src={S(s.logoUrl)} alt={b} style={{height:h}} className="max-w-[200px] object-contain"/>:<span style={{fontSize:h*0.62}} className={`font-extrabold tracking-tight leading-none ${dark?"text-white":"text-navy"}`}>{b}</span>;}
+function NotifPrompt(){const {user}=useAuth();const [open,setOpen]=useState(false);const [e,setE]=useState("");const [b,setB]=useState(false);
+ useEffect(()=>{try{if(typeof Notification==="undefined"||Notification.permission!=="default"||localStorage.getItem("nd"))return;}catch{return;}
+  const w:any=window;if(!w.__t0)w.__t0=Date.now();if(w.__shown)return;
+  const t=setTimeout(()=>{if(!w.__shown){w.__shown=1;setOpen(true);}},Math.max(0,60000-(Date.now()-w.__t0)));return()=>clearTimeout(t);},[]);
+ if(!open)return null;
+ const done=()=>{setOpen(false);window.dispatchEvent(new Event("nd-change"));};
+ const allow=async()=>{setE("");setB(true);try{await enablePush(user?.uid||"guest");done();}catch(x:any){setE(x.message);}finally{setB(false);}};
+ const cancel=()=>{try{localStorage.setItem("nd",String(Date.now()));}catch{}done();};
+ return <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4"><div className="bg-white rounded-3xl p-6 max-w-sm w-full text-center">
+  <span className="w-16 h-16 mx-auto rounded-full bg-sky-50 text-primary flex items-center justify-center"><BellRing size={30}/></span>
+  <h2 className="font-bold text-xl text-navy mt-3">নোটিফিকেশন চালু করুন</h2>
+  <p className="text-sm text-slate-500 mt-2">আমাদের নতুন অফার, ডলার রেট, বিশেষ ডিসকাউন্ট এবং আপনার অর্ডারের আপডেট সরাসরি আপনার মোবাইল বা কম্পিউটারে পেতে নোটিফিকেশন চালু করুন।</p>
+  {e&&<p className="text-red-600 text-xs mt-3">{e}</p>}
+  <button className="btn mt-4" disabled={b} onClick={allow}>{b?<Loader2 className="animate-spin" size={18}/>:"Allow Notifications"}</button><button className="btn2 mt-3" onClick={cancel}>Cancel</button></div></div>;}
+function Header(){const s=useSettings();const {user,profile}=useAuth();const bal=useBalance(user?.uid);const nt=useNotifs(user?.uid);const [dot,setDot]=useState(false);
+ useEffect(()=>{const f=()=>{try{const seen=Number(localStorage.getItem("nseen")||0);const un=(nt||[]).some((x:any)=>(x.createdAt?.seconds||0)*1000>seen);
+  const off=typeof Notification!=="undefined"&&Notification.permission!=="granted"&&!!localStorage.getItem("nd");setDot(un||off);}catch{}};f();window.addEventListener("nd-change",f);return()=>window.removeEventListener("nd-change",f);},[nt]);
+ return <header className="sticky top-0 z-30 bg-white/95 backdrop-blur flex items-center justify-between gap-2 px-4 py-2 shadow-sm">
+  <Link href="/" className="flex items-center min-w-0"><Logo h={46}/></Link>
+  <div className="flex items-center gap-2 shrink-0">
+   {user&&<Link href="/wallet" className="flex items-center gap-1 bg-sky-50 text-primary rounded-full px-2.5 py-1.5 text-sm font-bold"><Wallet size={15}/>{taka(bal?.available||0)}</Link>}
+   <Link href="/notifications" className="relative w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-navy" aria-label="নোটিফিকেশন"><Bell size={19}/>{dot&&<span className="absolute top-1.5 right-2 w-2.5 h-2.5 rounded-full bg-red-500 border-2 border-white"/>}</Link>
+   <Link href={user?"/account":"/login"} aria-label="অ্যাকাউন্ট">{user?<Avatar id={profile?.avatar} photoUrl={profile?.photoUrl} name={profile?.name} size={40}/>:<span className="w-10 h-10 rounded-full bg-indigo-500 text-white flex items-center justify-center"><User size={19}/></span>}</Link>
+  </div></header>;}
+const PAY=[["visa","Visa"],["mastercard","Mastercard"],["dbbl","DBBL Nexus"],["bkash","bKash"],["nagad","Nagad"],["rocket","Rocket"]];
+function Footer(){const s=useSettings();const b=S(s.brandName)||"DigiDollar";
+ const chip=(k:string,t:string)=><span key={k} className="shrink-0 h-14 px-4 rounded-2xl bg-white text-navy font-bold text-sm flex items-center">{t}</span>;
+ const mk=(k:string)=>[...PAY.map(([f,n])=><img key={k+f} src={`/pay/${f}.png`} alt={n} className="shrink-0 h-14 w-14 rounded-2xl bg-white object-contain"/>),chip(k+"u","Upay"),chip(k+"t","Tap"),chip(k+"b","Bank Transfer")];
+ const ic="w-11 h-11 rounded-xl border border-white/25 flex items-center justify-center text-white";
+ const links:[string,string][]=[["About Us","/p/about"],["Privacy Policy","/p/privacy"],["Terms & Conditions","/p/terms"],["Refund Policy","/p/refund"],["Contact Us","/p/contact"],["FAQ","/p/faq"]];
+ return <Safe name="ফুটার"><footer className="bg-navy text-white mt-10 rounded-t-3xl overflow-hidden">
+  <div className="px-5 pt-7"><div className="flex items-center gap-3"><Logo h={40} dark/>{s.logoUrl&&<b className="text-lg">{b}</b>}</div>
+   <h3 className="font-bold mt-6 mb-3">Payment Methods</h3></div>
+  <div className="overflow-hidden"><div className="marq gap-3 pr-3">{mk("a")}{mk("b")}</div></div>
+  <div className="px-5 pb-8"><h3 className="font-bold mt-7">Stay Connected</h3>
+   <div className="flex gap-3 mt-3"><a href={FBL(s)} target="_blank" rel="noreferrer" className={ic} aria-label="Facebook"><Facebook size={20}/></a><a href={waLink(s)} target="_blank" rel="noreferrer" className={ic} aria-label="WhatsApp"><MessageCircle size={20}/></a><a href={`mailto:${S(s.email)}`} className={ic} aria-label="Email"><Mail size={20}/></a><a href={S(s.appUrl)} target="_blank" rel="noreferrer" className={ic} aria-label="Google Play"><Smartphone size={20}/></a></div>
+   <h3 className="font-bold mt-7">Contact Information</h3>
+   <p className="text-sm text-slate-300 mt-2 flex items-center gap-2"><Phone size={15}/>WhatsApp: +{S(s.whatsapp)}</p><p className="text-sm text-slate-300 mt-1 flex items-center gap-2"><Mail size={15}/>{S(s.email)}</p>
+   <h3 className="font-bold mt-7">Important Links</h3><div className="grid grid-cols-2 gap-y-2 mt-2 text-sm text-slate-300">{links.map(([t,h])=><Link key={h} href={h}>{t}</Link>)}</div>
+   <p className="mt-7 pt-4 border-t border-white/10 text-xs text-slate-400">Copyright © {new Date().getFullYear()} {b}. All Rights Reserved.</p></div></footer></Safe>;}
+const FBL=(s:any)=>S(s.facebook);
 export function Shell({children,title,back}:{children:ReactNode;title?:string;back?:boolean}){
- const s=useSettings();const {user,profile}=useAuth();const r=useRouter();const path=usePathname();
- useEffect(()=>{document.title=String(s?.brandName||"DigiDollar");},[s]);
- const nav:any[]=[["/","হোম",Home],["/orders","অর্ডার",ClipboardList],["/support","সাপোর্ট",Headphones],[user?"/account":"/login","অ্যাকাউন্ট",User]];
- const on=(h:string)=>h==="/"?path==="/":path.startsWith(h)||(h==="/login"&&path==="/signup");
- const brand=String(s?.brandName||"DigiDollar");
- const L=(u?:string,I?:any)=>u?<a href={u} target="_blank" rel="noreferrer" className="w-11 h-11 rounded-xl border border-white/20 flex items-center justify-center text-white"><I size={20}/></a>:null;
+ const s=useSettings();const {user}=useAuth();const path=usePathname();
+ useEffect(()=>{document.title=S(s.brandName)||"DigiDollar";},[s]);
+ const nav:any[]=[["/","হোম",Home],["/cards","কার্ড",CreditCard],["/orders","অর্ডার",ClipboardList],["/wallet","ওয়ালেট",Wallet],[user?"/account":"/login","অ্যাকাউন্ট",User]];
+ const on=(h:string)=>h==="/"?path==="/":path.startsWith(h)||(h==="/login"&&["/signup","/forgot"].includes(path))||(h==="/cards"&&path.startsWith("/c/card"));
  return <div className="min-h-screen bg-bg"><div className="mx-auto max-w-[480px] md:max-w-3xl lg:max-w-5xl bg-bg min-h-screen pb-24 relative">
-  <header className="sticky top-0 z-30 bg-white/95 backdrop-blur flex items-center justify-between px-4 py-2 shadow-sm">
-   <Link href="/" className="flex items-center">{s?.logoUrl?<img src={s.logoUrl} alt={brand} className="h-12 max-w-[190px] object-contain"/>:<span className="text-[28px] font-extrabold tracking-tight text-navy leading-none">{brand.replace(/dollar$/i,"")}<span className="text-primary">{/dollar$/i.test(brand)?"Dollar":""}</span></span>}</Link>
-   <Link href={user?"/account":"/login"} className="w-11 h-11 rounded-full bg-indigo-500 text-white font-bold flex items-center justify-center">{user?(profile?.name||"U").slice(0,1).toUpperCase():<User size={20}/>}</Link>
-  </header>
-  {(back||title)&&<div className="flex items-center gap-3 px-4 pt-4">{back&&<button onClick={()=>r.back()} className="w-10 h-10 rounded-full bg-white shadow-card flex items-center justify-center" aria-label="পিছনে"><ArrowLeft size={20}/></button>}<h1 className="font-bold text-xl text-navy">{title}</h1></div>}
-  <main className="px-4 pb-6"><Safe name="পেজ">{children}</Safe></main>
-  <Safe name="ফুটার"><footer className="bg-navy text-white mt-8 px-5 py-8 rounded-t-3xl">
-   <h3 className="font-bold text-lg">যোগাযোগ</h3><p className="text-sm text-slate-300 mt-1">যেকোনো সমস্যায় আমাদের সাপোর্টে যোগাযোগ করুন।</p>
-   <div className="flex gap-3 mt-4">{L(s?.facebook,Facebook)}{L(s?.instagram,Instagram)}{s?.email&&L("mailto:"+s.email,Mail)}{L(s?.telegram,Send)}</div>
-   <div className="mt-5 grid gap-3">{s?.whatsapp&&<a href={String(s.whatsapp).startsWith("http")?s.whatsapp:`https://wa.me/${String(s.whatsapp).replace(/\D/g,"")}`} target="_blank" rel="noreferrer" className="border border-white/25 rounded-xl p-3 flex items-center gap-3"><MessageCircle/><span>WhatsApp হেল্পলাইন{s.hours?` [${s.hours}]`:""}</span></a>}
-    {s?.phone&&<a href={`tel:${s.phone}`} className="border border-white/25 rounded-xl p-3 flex items-center gap-3"><Phone/><span>{s.phone}</span></a>}</div>
-   <div className="mt-6 pt-4 border-t border-white/10 text-xs text-slate-300 flex flex-wrap gap-x-4 gap-y-1"><Link href="/terms">শর্তাবলি</Link><Link href="/privacy">গোপনীয়তা নীতি</Link><span>{String(s?.footerText||`© ${new Date().getFullYear()} ${brand}। সর্বস্বত্ব সংরক্ষিত।`)}</span></div>
-  </footer></Safe>
+  <Safe name="হেডার"><Header/></Safe>
+  {(back||title)&&<div className="flex items-center gap-3 px-4 pt-4">{back&&<button onClick={()=>history.back()} className="w-10 h-10 rounded-full bg-white shadow-card flex items-center justify-center" aria-label="পিছনে"><ArrowLeft size={20}/></button>}<h1 className="font-bold text-xl text-navy">{title}</h1></div>}
+  <main className="px-4 pb-4"><Safe name="পেজ">{children}</Safe></main>
+  <Footer/>
   <Link href="/support" className="fixed right-3 bottom-20 z-30 flex items-center gap-2"><span className="bg-red-600 text-white text-sm px-3 py-2 rounded-md shadow">সাহায্য লাগবে?</span><span className="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg"><Phone size={20}/></span></Link>
-  <nav className="fixed bottom-0 inset-x-0 z-40"><div className="mx-auto max-w-[480px] md:max-w-3xl lg:max-w-5xl bg-white border-t grid grid-cols-4">
-   {nav.map(([h,l,I])=><Link key={l} href={h} className={`py-2.5 flex flex-col items-center text-xs gap-1 ${on(h)?"text-primary font-bold":"text-navy"}`}><I size={22}/>{l}</Link>)}
-  </div></nav></div></div>;}
+  <nav className="fixed bottom-0 inset-x-0 z-40"><div className="mx-auto max-w-[480px] md:max-w-3xl lg:max-w-5xl bg-white border-t grid grid-cols-5">
+   {nav.map(([h,l,I])=><Link key={l} href={h} className={`py-2.5 flex flex-col items-center text-[11px] gap-1 ${on(h)?"text-primary font-bold":"text-slate-600"}`}><I size={22}/>{l}</Link>)}</div></nav>
+  <NotifPrompt/></div></div>;}
+export function AuthShell({children,sub}:{children:ReactNode;sub:string}){
+ const s=useSettings();
+ useEffect(()=>{document.title=S(s.brandName)||"DigiDollar";},[s]);
+ return <div className="min-h-screen bg-gradient-to-b from-navy via-[#0b3a8c] to-primary relative overflow-hidden">
+  <div className="absolute -top-20 -right-20 w-72 h-72 rounded-full bg-white/10"/><div className="absolute top-40 -left-24 w-64 h-64 rounded-full bg-cyan-300/10"/>
+  <div className="relative max-w-md mx-auto px-5 pt-8 pb-10"><Link href="/" className="text-white/80 text-sm flex items-center gap-1"><ArrowLeft size={16}/>হোমে ফিরুন</Link>
+   <div className="text-center mt-6 text-white"><div className="inline-flex bg-white rounded-2xl px-4 py-2 shadow-lg"><Logo h={54}/></div><p className="mt-4 text-white/85 text-sm">{sub}</p></div>
+   <div className="bg-white rounded-3xl shadow-2xl p-6 mt-7">{children}</div></div></div>;}

@@ -2,17 +2,27 @@
 import {useEffect,useState} from "react";
 import {collection,doc,getDoc,onSnapshot,query,where} from "firebase/firestore";
 import {db} from "./firebase";
+import {DEF,DEF_PM,FB,APP} from "./cats";
 export function useCol(name:string):any[]|null{
  const [d,setD]=useState<any[]|null>(null);
  useEffect(()=>onSnapshot(query(collection(db,name),where("active","==",true)),
   s=>setD(s.docs.map(x=>({id:x.id,...x.data()})).sort((a:any,b:any)=>(a.sortOrder??0)-(b.sortOrder??0))),()=>setD([])),[name]);
  return d;}
-// undefined = লোড হচ্ছে, null = পাওয়া যায়নি
 export function useDocData(col:string,id:string):any{
  const [d,setD]=useState<any>(undefined);
  useEffect(()=>{if(!id)return;getDoc(doc(db,col,id)).then(s=>setD(s.exists()?{id:s.id,...s.data()}:null)).catch(()=>setD(null));},[col,id]);
  return d;}
 export function useSettings():any{
- const [s,setS]=useState<any>({});
- useEffect(()=>onSnapshot(doc(db,"siteSettings","main"),x=>setS(x.data()||{}),()=>{}),[]);
+ const [s,setS]=useState<any>({...DEF,facebook:FB,appUrl:APP});
+ useEffect(()=>onSnapshot(doc(db,"siteSettings","main"),x=>setS({...DEF,...(x.data()||{}),facebook:FB,appUrl:APP}),()=>{}),[]);
  return s;}
+export function usePayMethods():any[]|null{const d=useCol("paymentMethods");return d===null?null:(d.length?d:DEF_PM);}
+export function useBalance(uid?:string):any{
+ const [b,setB]=useState<any>(null);
+ useEffect(()=>{if(!uid){setB(null);return;}return onSnapshot(doc(db,"balances",uid),x=>setB(x.data()||{}),()=>setB({}));},[uid]);
+ return b;}
+export function useNotifs(uid?:string):any[]|null{
+ const [n,setN]=useState<any[]|null>(null);
+ useEffect(()=>onSnapshot(query(collection(db,"notifications"),where("audience","in",uid?["all",uid]:["all"])),
+  s=>setN(s.docs.map(d=>({id:d.id,...d.data()})).sort((a:any,b:any)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))),()=>setN([])),[uid]);
+ return n;}
