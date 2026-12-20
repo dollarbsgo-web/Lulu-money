@@ -10,5 +10,6 @@ export async function enablePush(uid:string){
  const token=await getToken(getMessaging(app),{vapidKey:VAPID,serviceWorkerRegistration:reg});
  if(!token)throw new Error("টোকেন পাওয়া যায়নি, আবার চেষ্টা করুন।");
  await setDoc(doc(db,"pushTokens",token),{uid,token,enabled:true,ua:navigator.userAgent.slice(0,120),updatedAt:serverTimestamp()},{merge:true});
+ try{localStorage.setItem("fcm",token);}catch{}
  if(uid!=="guest"){try{await setDoc(doc(db,"users",uid),{notificationEnabled:true},{merge:true});}catch{}}}
-export const disablePush=(uid:string)=>setDoc(doc(db,"users",uid),{notificationEnabled:false},{merge:true});
+export async function disablePush(uid:string){await setDoc(doc(db,"users",uid),{notificationEnabled:false},{merge:true});try{const t=localStorage.getItem("fcm");if(t)await setDoc(doc(db,"pushTokens",t),{uid,enabled:false},{merge:true});}catch{}}

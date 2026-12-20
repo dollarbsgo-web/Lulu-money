@@ -2,44 +2,63 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
-    function admin() { return signedIn() && request.auth.token.admin == true; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function isOwner() { return isAdmin() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'owner'; }
     function own(uid) { return signedIn() && request.auth.uid == uid; }
-
-    // পাবলিক ক্যাটালগ: শুধু active=true ডকুমেন্ট সবাই পড়তে পারবে
-    match /{col}/{id} {
-      allow read: if col in ['wallets','paymentMethods','items','banners','notices','tiles','offers'] && (resource.data.active == true || admin());
-      allow write: if col in ['wallets','paymentMethods','items','banners','notices','tiles','offers'] && admin();
+    function notBlocked() {
+      return !exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('status','active') != 'blocked';
     }
-    match /siteSettings/{id} { allow read: if true; allow write: if admin(); }
-    match /pages/{id} { allow read: if true; allow write: if admin(); }
+
+    // পাবলিক ক্যাটালগ: সবাই শুধু active=true পড়তে পারে, অ্যাডমিন সব পড়তে/লিখতে পারে
+    match /{col}/{id} {
+      allow read: if col in ['wallets','paymentMethods','items','banners','notices','tiles','offers'] && (resource.data.active == true || isAdmin());
+      allow write: if col in ['wallets','paymentMethods','items','banners','notices','tiles','offers'] && isAdmin();
+    }
+    match /siteSettings/{id} { allow read: if true; allow write: if isAdmin(); }
+    match /pages/{id} { allow read: if true; allow write: if isAdmin(); }
+
+    match /admins/{id} { allow read: if own(id) || isOwner(); allow write: if isOwner(); }
+    match /secrets/{id} { allow read: if false; allow write: if isOwner(); }
+    match /apiMeta/{id} { allow read, write: if isOwner(); }
 
     match /users/{uid} {
-      allow read: if own(uid) || admin();
+      allow read: if own(uid) || isAdmin();
       allow create: if own(uid) && request.resource.data.keys().hasOnly(['name','phone','email','avatar','photoUrl','notificationEnabled','createdAt']);
-      allow update: if admin() || (own(uid) && (
+      allow update: if isAdmin() || (own(uid) && (
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','email','avatar','photoUrl','notificationEnabled']) ||
         (!('phone' in resource.data) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone']))));
     }
     match /pushTokens/{t} {
       allow create, update: if request.resource.data.uid == 'guest' || own(request.resource.data.uid);
-      allow read: if admin();
+      allow read, delete: if isAdmin();
     }
-    match /txIds/{k} {
-      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
-    }
+    match /txIds/{k} { allow create: if signedIn() && request.resource.data.userId == request.auth.uid; }
     match /orders/{oid} {
-      allow read: if signedIn() && (resource.data.userId == request.auth.uid || admin());
-      allow create: if signedIn()
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if signedIn() && notBlocked()
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.status == 'pending'
         && existsAfter(/databases/$(database)/documents/txIds/$(request.resource.data.txKey));
-      allow update: if admin();
+      allow update: if isAdmin();
     }
-    match /balances/{uid} { allow read: if own(uid) || admin(); allow write: if admin(); }
-    match /walletTx/{id} { allow read: if signedIn() && (resource.data.userId == request.auth.uid || admin()); allow write: if admin(); }
+    match /balances/{uid} { allow read: if own(uid) || isAdmin(); allow write: if isAdmin(); }
+    match /walletTx/{id} { allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin()); allow create: if isAdmin(); }
+    match /transactions/{id} { allow read, create, update: if isAdmin(); }
     match /notifications/{id} {
-      allow read: if resource.data.audience == 'all' || (signedIn() && resource.data.audience == request.auth.uid) || admin();
-      allow write: if admin();
+      allow read: if resource.data.audience == 'all' || (signedIn() && resource.data.audience == request.auth.uid) || isAdmin();
+      allow write: if isAdmin();
+    }
+    match /notifLogs/{id} { allow read, create: if isAdmin(); }
+    match /adminLogs/{id} { allow read: if isAdmin(); allow create: if isAdmin() && request.resource.data.adminId == request.auth.uid; }
+    match /stats/{day} {
+      allow read: if isAdmin();
+      allow create: if request.resource.data.visitors == 1 && request.resource.data.keys().hasOnly(['date','visitors','mobile','desktop'])
+        && request.resource.data.get('mobile',0) <= 1 && request.resource.data.get('desktop',0) <= 1;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visitors','mobile','desktop'])
+        && request.resource.data.visitors == resource.data.visitors + 1
+        && request.resource.data.get('mobile',0) - resource.data.get('mobile',0) <= 1
+        && request.resource.data.get('desktop',0) - resource.data.get('desktop',0) <= 1;
     }
   }
 }

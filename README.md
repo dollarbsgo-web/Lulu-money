@@ -1,6 +1,6 @@
-# DigiDollar – ইউজার ওয়েবসাইট
+# DigiDollar – ইউজার সাইট + অ্যাডমিন প্যানেল (/admin)
 1. `npm install` → `npm run dev`
-2. Vercel Environment Variable: `IMGBB_API_KEY`
-3. Firebase Console: Authentication → Email/Password ও Google চালু; Authorized domains-এ Vercel ডোমেইন যোগ
-4. Firestore → Rules-এ `firestore.rules` পেস্ট করে **Publish**
-5. ডেটা: `docs/DATA.md`
+2. Vercel Environment Variables: `IMGBB_API_KEY`, (প্রস্তাবিত) `FIREBASE_SERVICE_ACCOUNT`
+3. Firebase: Email/Password ও Google চালু; Authorized domains-এ ডোমেইন; Firestore Rules = `firestore.rules` → Publish
+4. অ্যাডমিন সেটআপ: `docs/ADMIN_SETUP.md`
+5. ডেটা তথ্য: `docs/DATA.md`

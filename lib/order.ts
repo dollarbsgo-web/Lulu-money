@@ -1,8 +1,8 @@
 import {collection,doc,writeBatch,serverTimestamp,Timestamp} from "firebase/firestore";
-import {db} from "./firebase";
+import {db,auth} from "./firebase";
 export async function uploadProof(file:File):Promise<string>{
  const fd=new FormData();fd.append("file",file);
- const r=await fetch("/api/upload",{method:"POST",body:fd});const j=await r.json().catch(()=>({}));
+ const t=await auth.currentUser?.getIdToken();const r=await fetch("/api/upload",{method:"POST",body:fd,headers:t?{Authorization:"Bearer "+t}:{}});const j=await r.json().catch(()=>({}));
  if(!r.ok||!j.url)throw new Error(j.error||"ছবি আপলোড হয়নি। আবার চেষ্টা করুন।");return j.url;}
 export async function placeOrder(uid:string,pmId:string,tx:string,data:any):Promise<string>{
  const ref=doc(collection(db,"orders"));const txKey=`${pmId}_${tx.trim().toUpperCase().replace(/\s+/g,"")}`;

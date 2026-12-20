@@ -10,3 +10,13 @@ body{@apply text-slate-800 antialiased;}
 .noscroll::-webkit-scrollbar{display:none}
 @keyframes marq{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .marq{display:flex;width:max-content;animation:marq 30s linear infinite}
+.adm{background:#0b0c10;color:#e2e8f0;min-height:100vh}
+.a-card{background:#14161c;border:1px solid #232630;border-radius:1rem}
+.a-in{width:100%;border-radius:.75rem;background:#0b0c10;border:1px solid #2a2d38;padding:.65rem .9rem;color:#f1f5f9;outline:none;font-size:.9rem}
+.a-in:focus{border-color:#fbbf24}.a-in::placeholder{color:#64748b}
+.a-btn{border-radius:.75rem;background:#fbbf24;color:#000;font-weight:600;padding:.6rem 1rem;font-size:.875rem;display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
+.a-btn:hover{background:#fcd34d}.a-btn:disabled{opacity:.5}
+.a-btn2{border-radius:.75rem;background:#1d2029;border:1px solid #2a2d38;color:#e2e8f0;padding:.6rem 1rem;font-size:.875rem;display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
+.a-btn2:hover{background:#262a35}
+.a-btnd{border-radius:.75rem;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:#f87171;padding:.6rem 1rem;font-size:.875rem;display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
+.a-sel{appearance:auto}

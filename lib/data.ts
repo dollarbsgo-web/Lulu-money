@@ -6,7 +6,7 @@ import {DEF,DEF_PM,FB,APP} from "./cats";
 export function useCol(name:string):any[]|null{
  const [d,setD]=useState<any[]|null>(null);
  useEffect(()=>onSnapshot(query(collection(db,name),where("active","==",true)),
-  s=>setD(s.docs.map(x=>({id:x.id,...x.data()})).sort((a:any,b:any)=>(a.sortOrder??0)-(b.sortOrder??0))),()=>setD([])),[name]);
+  s=>setD(s.docs.map(x=>({id:x.id,...x.data()})).filter((x:any)=>{const n=Date.now();return !(x.startAt?.seconds&&x.startAt.seconds*1000>n)&&!(x.endAt?.seconds&&x.endAt.seconds*1000<n)&&!(x.expiresAt?.seconds&&x.expiresAt.seconds*1000<n);}).sort((a:any,b:any)=>(a.sortOrder??0)-(b.sortOrder??0))),()=>setD([])),[name]);
  return d;}
 export function useDocData(col:string,id:string):any{
  const [d,setD]=useState<any>(undefined);

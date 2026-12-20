@@ -10,6 +10,7 @@ import {useAuth,normPhone,validPhone} from "./auth";
 import {Safe} from "../components/Safe";
 import {Avatar} from "../components/Avatar";
 import {enablePush} from "./push";
+import {trackVisit} from "./track";
 export const S=(v:any)=>v==null||typeof v==="object"?"":String(v);
 export const taka=(p:number)=>"৳"+((p||0)/100).toLocaleString("en-IN",{maximumFractionDigits:2});
 export const waLink=(s:any,msg?:string)=>`https://wa.me/${S(s?.whatsapp).replace(/\D/g,"")}${msg?`?text=${encodeURIComponent(msg)}`:""}`;
@@ -61,7 +62,8 @@ function Header(){const s=useSettings();const {user,profile}=useAuth();const bal
 const PAY=[["visa","Visa"],["mastercard","Mastercard"],["dbbl","DBBL Nexus"],["bkash","bKash"],["nagad","Nagad"],["rocket","Rocket"]];
 function Footer(){const s=useSettings();const b=S(s.brandName)||"DigiDollar";
  const chip=(k:string,t:string)=><span key={k} className="shrink-0 h-14 px-4 rounded-2xl bg-white text-navy font-bold text-sm flex items-center">{t}</span>;
- const mk=(k:string)=>[...PAY.map(([f,n])=><img key={k+f} src={`/pay/${f}.png`} alt={n} className="shrink-0 h-14 w-14 rounded-2xl bg-white object-contain"/>),chip(k+"u","Upay"),chip(k+"t","Tap"),chip(k+"b","Bank Transfer")];
+ const cp=Array.isArray(s.paymentLogos)?s.paymentLogos.filter((x:any)=>x&&x.url):[];
+ const mk=(k:string)=>cp.length?cp.map((x:any,i:number)=><img key={k+i} src={S(x.url)} alt={S(x.name)} className="shrink-0 h-14 w-14 rounded-2xl bg-white object-contain"/>):[...PAY.map(([f,n])=><img key={k+f} src={`/pay/${f}.png`} alt={n} className="shrink-0 h-14 w-14 rounded-2xl bg-white object-contain"/>),chip(k+"u","Upay"),chip(k+"t","Tap"),chip(k+"b","Bank Transfer")];
  const ic="w-11 h-11 rounded-xl border border-white/25 flex items-center justify-center text-white";
  const links:[string,string][]=[["About Us","/p/about"],["Privacy Policy","/p/privacy"],["Terms & Conditions","/p/terms"],["Refund Policy","/p/refund"],["Contact Us","/p/contact"],["FAQ","/p/faq"]];
  return <Safe name="ফুটার"><footer className="bg-navy text-white mt-10 rounded-t-3xl overflow-hidden">
@@ -77,13 +79,15 @@ function Footer(){const s=useSettings();const b=S(s.brandName)||"DigiDollar";
 const FBL=(s:any)=>S(s.facebook);
 export function Shell({children,title,back}:{children:ReactNode;title?:string;back?:boolean}){
  const s=useSettings();const {user}=useAuth();const path=usePathname();
- useEffect(()=>{document.title=S(s.brandName)||"DigiDollar";},[s]);
+ useEffect(()=>{document.title=S(s.brandName)||"DigiDollar";if(s.faviconUrl){let l:any=document.querySelector("link[rel=icon]");if(!l){l=document.createElement("link");l.rel="icon";document.head.appendChild(l);}l.href=S(s.faviconUrl);}},[s]);
+ useEffect(()=>{trackVisit();},[]);
+ const {profile}=useAuth();
  const nav:any[]=[["/","হোম",Home],["/cards","কার্ড",CreditCard],["/orders","অর্ডার",ClipboardList],["/wallet","ওয়ালেট",Wallet],[user?"/account":"/login","অ্যাকাউন্ট",User]];
  const on=(h:string)=>h==="/"?path==="/":path.startsWith(h)||(h==="/login"&&["/signup","/forgot"].includes(path))||(h==="/cards"&&path.startsWith("/c/card"));
  return <div className="min-h-screen bg-bg"><div className="mx-auto max-w-[480px] md:max-w-3xl lg:max-w-5xl bg-bg min-h-screen pb-24 relative">
   <Safe name="হেডার"><Header/></Safe>
   {(back||title)&&<div className="flex items-center gap-3 px-4 pt-4">{back&&<button onClick={()=>history.back()} className="w-10 h-10 rounded-full bg-white shadow-card flex items-center justify-center" aria-label="পিছনে"><ArrowLeft size={20}/></button>}<h1 className="font-bold text-xl text-navy">{title}</h1></div>}
-  <main className="px-4 pb-4"><Safe name="পেজ">{children}</Safe></main>
+  <main className="px-4 pb-4">{profile?.status==="blocked"?<div className="card p-6 mt-6 text-center text-red-600">আপনার অ্যাকাউন্টটি সাময়িকভাবে বন্ধ আছে। সাপোর্টে যোগাযোগ করুন।</div>:<Safe name="পেজ">{children}</Safe>}</main>
   <Footer/>
   <Link href="/support" className="fixed right-3 bottom-20 z-30 flex items-center gap-2"><span className="bg-red-600 text-white text-sm px-3 py-2 rounded-md shadow">সাহায্য লাগবে?</span><span className="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg"><Phone size={20}/></span></Link>
   <nav className="fixed bottom-0 inset-x-0 z-40"><div className="mx-auto max-w-[480px] md:max-w-3xl lg:max-w-5xl bg-white border-t grid grid-cols-5">

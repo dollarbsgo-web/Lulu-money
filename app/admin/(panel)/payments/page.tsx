@@ -1,0 +1,6 @@
+"use client";
+import Crud from "@/components/admin/Crud";import {PageHead} from "@/components/admin/ui";
+const seed=[{id:"bkash",data:{name:"bKash",accountNumber:"01607659114",accountType:"Send Money",accountName:"",instructions:"",active:true}},{id:"nagad",data:{name:"Nagad",accountNumber:"01607659114",accountType:"Send Money",accountName:"",instructions:"",active:true}},{id:"rocket",data:{name:"Rocket",accountNumber:"",accountType:"Send Money",accountName:"",instructions:"",active:false}}];
+export default function P(){return <div><PageHead title="Payment Methods" sub="নম্বর বদলালে ইউজার সাইটে সাথে সাথে নতুন নম্বর দেখাবে। পুরনো অর্ডারে আগের নম্বরই থাকে।"/>
+ <Crud col="paymentMethods" embedded archive={false} seed={seed} quickLabel="bKash / Nagad / Rocket যোগ করুন" defaults={{active:true,accountType:"Send Money"}} sub={r=>`${r.accountNumber||"নম্বর নেই"} • ${r.accountType||""}`}
+  fields={[{k:"name",l:"Payment Method Name",t:"text",req:true},{k:"logoUrl",l:"Payment Logo URL (https)",t:"url"},{k:"accountNumber",l:"Account Number",t:"text",req:true},{k:"accountName",l:"Account Name / Holder",t:"text"},{k:"accountType",l:"Account Type (Send Money / Cash Out / Bank)",t:"text"},{k:"instructions",l:"Payment Instructions",t:"textarea"},{k:"active",l:"Active",t:"bool"}]}/></div>;}

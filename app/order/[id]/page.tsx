@@ -18,7 +18,7 @@ export default function P(){
  if(!user)return <Shell back title={S(it.name)}><div className="card p-6 mt-4 text-center"><p className="text-slate-600">অর্ডার করতে আগে লগইন করুন।</p><Link href={`/login?next=/order/${id}`} className="btn mt-4">লগইন করুন</Link></div></Shell>;
  if(!profile?.phone)return <Shell back title={S(it.name)}><NeedPhone/></Shell>;
  const rated=!!it.rate&&!it.price;const a=parseFloat(amt||"0");const min=Number(it.minAmount||0),max=Number(it.maxAmount||0);
- const total=rated?Math.round(a*Number(it.rate)*100):Math.round(Number(it.price)*100);const cat=CATS[it.category]||{g:"other",wa:false};
+ const base=rated?Math.round(a*Number(it.rate)*100):Math.round(Number(it.price)*100);const fp=Number(it.feePercent||0);const fee=Math.round(base*fp/100);const total=base+fee;const cat=CATS[it.category]||{g:"other",wa:false};
  async function submit(){setErr("");
   if(rated){if(!(a>0))return setErr("পরিমাণ লিখুন।");if(min&&a<min)return setErr(`সর্বনিম্ন ${min} ${S(it.unit)}`);if(max&&a>max)return setErr(`সর্বোচ্চ ${max} ${S(it.unit)}`);}
   if(it.inputLabel&&!acct.trim())return setErr(`${S(it.inputLabel)} লিখুন।`);if(!pm)return setErr("পেমেন্ট মেথড বেছে নিন।");
@@ -26,7 +26,7 @@ export default function P(){
   if(!confirm(`অর্ডার জমা দিতে চান?\n${S(it.name)} → ${taka(total)}`))return;setBusy(true);
   try{const url=await uploadProof(file);
    setDone(await placeOrder(user.uid,pm.id,tx,{orderType:"item",group:cat.g,category:it.category,itemId:id,itemSnapshot:{name:S(it.name),logoUrl:S(it.imageUrl),category:S(it.category)},
-    amount:rated?a:1,unit:S(it.unit),rateSnapshot:{rate:Number(it.rate||it.price)},totalPoisha:total,usdCents:0,whatsappAfter:it.whatsappAfter!=null?!!it.whatsappAfter:!!cat.wa,
+    amount:rated?a:1,unit:S(it.unit),rateSnapshot:{rate:Number(it.rate||it.price),feePercent:fp},basePoisha:base,feePoisha:fee,totalPoisha:total,usdCents:0,whatsappAfter:it.whatsappAfter!=null?!!it.whatsappAfter:!!cat.wa,
     paymentMethodSnapshot:{id:pm.id,name:S(pm.name),accountName:S(pm.accountName),accountNumber:S(pm.accountNumber),accountType:S(pm.accountType),instructions:S(pm.instructions)},
     proofImageUrl:url,customerDetails:{name:profile.name||"",phone:profile.phone,walletAccount:acct.trim(),payoutNumber:""}}));
   }catch(e:any){setErr(orderErr(e));}finally{setBusy(false);}}
@@ -34,7 +34,7 @@ export default function P(){
  return <Shell back title={S(it.name)}>
   <div className="card p-4 mt-4 flex gap-3 items-center"><Img src={S(it.imageUrl)} alt={S(it.name)} className="w-16 h-16 rounded-xl"/><div><b className="text-navy">{S(it.name)}</b><p className="text-primary font-bold">{rated?`৳${S(it.rate)} / ${S(it.unit)||"ইউনিট"}`:`৳${S(it.price)}`}</p></div></div>
   {rated&&<Step n={n++} title="পরিমাণ"><div className="flex items-center gap-2"><input className="input" inputMode="decimal" placeholder={`পরিমাণ (${S(it.unit)||"ইউনিট"})`} value={amt} onChange={e=>setAmt(e.target.value.replace(/[^0-9.]/g,""))}/></div>
-   {(min||max)&&<p className="text-xs text-slate-400 mt-1">লিমিট: {min} – {max||"সীমাহীন"}</p>}{a>0&&<p className="mt-2 font-bold text-navy">মোট: {taka(total)}</p>}</Step>}
+   {(min||max)&&<p className="text-xs text-slate-400 mt-1">লিমিট: {min} – {max||"সীমাহীন"}</p>}{a>0&&<p className="mt-2 font-bold text-navy">মোট: {taka(total)}{fee>0&&` (সার্ভিস চার্জ ${fp}% সহ)`}</p>}</Step>}
   {it.inputLabel&&<Step n={n++} title={S(it.inputLabel)}><input className="input" placeholder={S(it.inputLabel)} value={acct} onChange={e=>setAcct(e.target.value)}/></Step>}
   <Step n={n++} title="পেমেন্ট মেথড"><MethodPicker methods={methods} pm={pm} setPm={setPm}><PayInfo pm={pm} total={total>0?taka(total):""}/></MethodPicker></Step>
   <Step n={n++} title="ট্রানজেকশন আইডি ও স্ক্রিনশট"><Proof tx={tx} setTx={setTx} file={file} setFile={setFile} prev={prev} setPrev={setPrev} setErr={setErr} label="আপনার পেমেন্টের ট্রানজেকশন আইডি"/></Step>
