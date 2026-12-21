@@ -39,24 +39,24 @@ export default function Crud({col,title,fields,sub,filter,fixed={},defaults={},s
   await b.commit();await logAct(adm,"seed_"+col,"",{n:seed.length});fb.toast("যোগ হয়েছে");};
  const img=(r:any)=>S(r.imageUrl||r.logoUrl);
  return <div>
-  {!embedded&&<div className="flex flex-wrap gap-2 justify-between mb-4"><b className="text-white text-lg">{title}</b></div>}
+  {!embedded&&<div className="flex flex-wrap gap-2 justify-between mb-4"><b className="text-navy text-lg">{title}</b></div>}
   <div className="flex flex-wrap gap-2 mb-4"><button className="a-btn" onClick={()=>open()}><Plus size={16}/>{addLabel}</button>
    {seed&&(rows||[]).filter(r=>!filter||filter(r)).length===0&&<button className="a-btn2" onClick={doSeed}>{quickLabel}</button>}
    {archive&&<button className="a-btn2" onClick={()=>setShowArch(!showArch)}>{showArch?"সক্রিয় তালিকা":"আর্কাইভ দেখুন"}</button>}</div>
   {rows===null?<Spinner/>:list.length?<div className="grid gap-3 md:grid-cols-2">{list.map(r=><div key={r.id} className="a-card p-3">
-   <div className="flex gap-3"><Img2 src={img(r)} className="w-16 h-16 rounded-xl shrink-0"/><div className="flex-1 min-w-0"><b className="text-white block truncate">{S(r.name||r.title)||"(নাম নেই)"}</b><div className="text-xs text-slate-400 mt-0.5">{sub?.(r)}</div>
-    <div className="flex gap-2 mt-1.5 flex-wrap">{r.archived?<span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-500/20 text-slate-300">Archived</span>:<span className={`text-[11px] px-2 py-0.5 rounded-full ${r.active?"bg-emerald-500/15 text-emerald-300":"bg-amber-500/15 text-amber-300"}`}>{r.active?"Active":"Inactive"}</span>}<span className="text-[11px] text-slate-500">#{r.sortOrder??0}</span></div></div></div>
+   <div className="flex gap-3"><Img2 src={img(r)} className="w-16 h-16 rounded-xl shrink-0"/><div className="flex-1 min-w-0"><b className="text-navy block truncate">{S(r.name||r.title)||"(নাম নেই)"}</b><div className="text-xs text-slate-500 mt-0.5">{sub?.(r)}</div>
+    <div className="flex gap-2 mt-1.5 flex-wrap">{r.archived?<span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-200 text-slate-600">Archived</span>:<span className={`text-[11px] px-2 py-0.5 rounded-full ${r.active?"bg-emerald-100 text-emerald-700":"bg-orange-100 text-orange-700"}`}>{r.active?"Active":"Inactive"}</span>}<span className="text-[11px] text-slate-500">#{r.sortOrder??0}</span></div></div></div>
    <div className="flex flex-wrap gap-2 mt-3">{!r.archived&&<button className="a-btn2 !py-1.5" onClick={()=>open(r)}><Pencil size={14}/>Edit</button>}
     {!r.archived&&<button className="a-btn2 !py-1.5" onClick={()=>toggle(r)}>{r.active?"Hide":"Show"}</button>}
     {!r.archived&&<><button className="a-btn2 !py-1.5" onClick={()=>move(r,-1)} aria-label="উপরে"><ArrowUp size={14}/></button><button className="a-btn2 !py-1.5" onClick={()=>move(r,1)} aria-label="নিচে"><ArrowDown size={14}/></button></>}
     {archive?(r.archived?<button className="a-btn2 !py-1.5" onClick={()=>arch(r,false)}><RotateCcw size={14}/>Restore</button>:<button className="a-btnd !py-1.5" onClick={()=>arch(r,true)}><Archive size={14}/>Archive</button>):<button className="a-btnd !py-1.5" onClick={()=>del(r)}><Trash2 size={14}/>Delete</button>}
-    {extra?.(r)}</div></div>)}</div>:<div className="a-card p-8 text-center text-slate-400 text-sm">কিছু নেই।</div>}
+    {extra?.(r)}</div></div>)}</div>:<div className="a-card p-8 text-center text-slate-500 text-sm">কিছু নেই।</div>}
   {edit&&<Modal title={edit.id?"Edit":addLabel} onClose={()=>setEdit(null)} wide>
    <div className="grid sm:grid-cols-2 gap-x-4">{fields.map(f=><div key={f.k} className={["textarea","lines","url"].includes(f.t)?"sm:col-span-2":""}><Fld label={f.l+(f.req?" *":"")} hint={f.hint}>
     {f.t==="textarea"||f.t==="lines"?<textarea rows={f.t==="lines"?4:3} className="a-in" placeholder={f.ph} value={v[f.k]} onChange={e=>setV({...v,[f.k]:e.target.value})}/>
-    :f.t==="bool"?<button type="button" onClick={()=>setV({...v,[f.k]:!v[f.k]})} className={`px-4 py-2 rounded-xl text-sm font-semibold ${v[f.k]?"bg-emerald-500/20 text-emerald-300":"bg-[#1d2029] text-slate-400"}`}>{v[f.k]?"হ্যাঁ (ON)":"না (OFF)"}</button>
+    :f.t==="bool"?<button type="button" onClick={()=>setV({...v,[f.k]:!v[f.k]})} className={`px-4 py-2 rounded-xl text-sm font-semibold ${v[f.k]?"bg-emerald-100 text-emerald-700":"bg-[#E8EEF3] text-slate-500"}`}>{v[f.k]?"হ্যাঁ (ON)":"না (OFF)"}</button>
     :f.t==="select"?<select className="a-in a-sel" value={v[f.k]} onChange={e=>setV({...v,[f.k]:e.target.value})}>{f.opts!.map(([a,b])=><option key={a} value={a}>{b}</option>)}</select>
     :<input className="a-in" type={f.t==="number"?"number":f.t==="date"?"datetime-local":"text"} step="any" placeholder={f.ph} value={v[f.k]} onChange={e=>setV({...v,[f.k]:e.target.value})}/>}
     {f.t==="url"&&v[f.k]&&<Img2 src={v[f.k]} className="w-24 h-24 rounded-xl mt-2"/>}</Fld></div>)}</div>
-   {err&&<p className="text-red-400 text-sm mb-3">{err}</p>}<div className="flex gap-3 justify-end"><button className="a-btn2" onClick={()=>setEdit(null)}>Cancel</button><button className="a-btn" disabled={busy} onClick={save}>{busy?<Loader2 className="animate-spin" size={16}/>:"Save"}</button></div></Modal>}
+   {err&&<p className="text-red-600 text-sm mb-3">{err}</p>}<div className="flex gap-3 justify-end"><button className="a-btn2" onClick={()=>setEdit(null)}>Cancel</button><button className="a-btn" disabled={busy} onClick={save}>{busy?<Loader2 className="animate-spin" size={16}/>:"Save"}</button></div></Modal>}
  </div>;}

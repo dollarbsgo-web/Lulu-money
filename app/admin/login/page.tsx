@@ -13,13 +13,18 @@ export default function P(){
    const a=await getDoc(doc(db,"admins",c.user.uid));if(!a.exists()||a.data().active===false){await signOut(auth);throw new Error("x");}
    localStorage.removeItem("afail");addDoc(collection(db,"adminLogs"),{adminId:c.user.uid,adminName:a.data().name||"",action:"login",target:"",detail:"",createdAt:serverTimestamp()}).catch(()=>{});location.href="/admin/dashboard";}
   catch{const f=Number(localStorage.getItem("afail")||0)+1;localStorage.setItem("afail",String(f));if(f>=5){localStorage.setItem("alock",String(Date.now()+5*60000));localStorage.setItem("afail","0");}setE("লগইন ব্যর্থ। নম্বর/পাসওয়ার্ড ভুল অথবা অ্যাডমিন অনুমতি নেই।");}finally{setB(false);}};
- return <div className="adm flex items-center justify-center p-5"><div className="w-full max-w-sm">
-  <div className="text-center mb-6">{s.logoUrl?<img src={s.logoUrl} alt="" className="h-16 mx-auto object-contain"/>:<span className="w-14 h-14 rounded-2xl bg-amber-400 text-black text-2xl font-extrabold inline-flex items-center justify-center">{String(s.brandName||"D").slice(0,1)}</span>}
-   <h1 className="text-2xl font-bold text-white mt-3">{String(s.brandName||"DigiDollar")}</h1><p className="text-slate-400 text-sm flex items-center justify-center gap-1 mt-1"><ShieldCheck size={15}/>Admin Login</p></div>
-  <div className="a-card p-6">
-   <Field dark icon={Phone} inputMode="numeric" placeholder="Mobile Number" value={p} onChange={(x:any)=>setP(x.target.value)}/>
-   <Field dark icon={Lock} pass placeholder="Password" value={pw} onChange={(x:any)=>setPw(x.target.value)} onKeyDown={(x:any)=>x.key==="Enter"&&go()}/>
-   <div className="flex justify-between items-center mt-3 text-sm"><label className="flex items-center gap-2 text-slate-300"><input type="checkbox" checked={rem} onChange={x=>setRem(x.target.checked)}/>Remember Me</label><button className="text-amber-400" onClick={()=>setFg(!fg)}>Forgot Password?</button></div>
-   {fg&&<p className="text-xs text-slate-400 mt-2">পাসওয়ার্ড রিসেট এখনো চালু নেই। Super Admin Firebase Console থেকে রিসেট করে দেবেন।</p>}
-   {e&&<p className="text-red-400 text-sm mt-3">{e}</p>}
-   <button className="a-btn w-full mt-4 !py-3" disabled={b} onClick={go}>{b?<Loader2 className="animate-spin" size={18}/>:"Login"}</button></div></div></div>;}
+ const brand=String(s.brandName||"DigiDollar");
+ return <div className="login-bg relative min-h-screen overflow-hidden flex items-center justify-center p-5">
+  <div className="login-pat absolute inset-0"/><div className="absolute -top-24 -left-20 w-72 h-72 rounded-full bg-white/40 blur-2xl"/><div className="absolute -bottom-28 -right-16 w-80 h-80 rounded-full bg-teal-300/40 blur-2xl"/>
+  <div className="relative w-full max-w-sm">
+   <div className="rounded-[2rem] bg-white/70 backdrop-blur border border-white/80 shadow-[0_20px_60px_rgba(8,126,139,.25)] p-7">
+    <div className="text-center"><span className="inline-flex w-12 h-12 rounded-2xl bg-[#0a5c6b] text-white items-center justify-center"><ShieldCheck/></span>
+     <h1 className="text-2xl font-bold text-[#0a4a3f] mt-3">Admin Login</h1><p className="text-sm text-[#2f6f63]">{brand} অ্যাডমিন প্যানেলে স্বাগতম</p></div>
+    <div className="mt-5"><label className="text-xs text-[#2f6f63]">Mobile Number</label><Field dark icon={Phone} inputMode="numeric" placeholder="01XXXXXXXXX" value={p} onChange={(x:any)=>setP(x.target.value)}/></div>
+    <div className="mt-3"><label className="text-xs text-[#2f6f63]">Password</label><Field dark pass icon={Lock} placeholder="••••••••" value={pw} onChange={(x:any)=>setPw(x.target.value)} onKeyDown={(x:any)=>x.key==="Enter"&&go()}/></div>
+    <div className="flex justify-between items-center mt-3 text-xs text-[#2f6f63]"><label className="flex items-center gap-2"><input type="checkbox" checked={rem} onChange={x=>setRem(x.target.checked)}/>Remember me</label><button className="font-semibold text-[#0a5c6b]" onClick={()=>setFg(!fg)}>Forgot your password?</button></div>
+    {fg&&<p className="text-xs text-[#2f6f63] mt-2 bg-white/70 rounded-lg p-2">পাসওয়ার্ড রিসেট এখনো স্বয়ংক্রিয় নয়। Super Admin Firebase Console থেকে রিসেট করে দেবেন।</p>}
+    {e&&<p className="text-red-600 text-sm mt-3 bg-red-50 rounded-lg p-2.5">{e}</p>}
+    <button className="w-full mt-5 rounded-full bg-[#0a5c6b] hover:bg-[#08495a] text-white font-semibold py-3 flex items-center justify-center gap-2 disabled:opacity-60" disabled={b} onClick={go}>{b?<Loader2 className="animate-spin" size={18}/>:"Log in"}</button>
+    <p className="text-[11px] text-center text-[#2f6f63] mt-4">শুধু অনুমোদিত অ্যাডমিন অ্যাকাউন্ট প্রবেশ করতে পারে</p></div>
+   <div className="text-center mt-5">{s.logoUrl?<img src={String(s.logoUrl)} alt={brand} className="h-10 mx-auto object-contain"/>:<b className="text-xl text-[#0a4a3f] tracking-tight">{brand}</b>}</div></div></div>;}

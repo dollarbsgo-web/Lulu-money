@@ -9,5 +9,7 @@ export async function placeOrder(uid:string,pmId:string,tx:string,data:any):Prom
  const b=writeBatch(db);
  b.set(doc(db,"txIds",txKey),{orderId:ref.id,userId:uid,createdAt:serverTimestamp()});
  b.set(ref,{...data,userId:uid,txKey,transactionId:tx.trim(),status:"pending",statusHistory:[{status:"pending",at:Timestamp.now()}],createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
- await b.commit();return ref.id;}
+ await b.commit();
+ notifyAdmins(ref.id);return ref.id;}
+export async function notifyAdmins(id:string){try{const t=await auth.currentUser?.getIdToken();await fetch("/api/order-created",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify({orderId:id})});}catch{}}
 export const orderErr=(e:any)=>e?.code==="permission-denied"?"অর্ডার জমা হয়নি। এই ট্রানজেকশন আইডি আগে ব্যবহার হয়ে থাকতে পারে, অথবা Firestore Rules এখনো Publish করা হয়নি।":(e?.message||"ত্রুটি হয়েছে।");

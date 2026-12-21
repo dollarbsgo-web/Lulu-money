@@ -10,7 +10,7 @@ export default function P(){const {id}=useParams() as any;const p=useDocData("it
  const canOrder=(p.price||p.rate)&&av==="available";
  return <Shell back title={S(p.name)}><div className="card overflow-hidden mt-4">
   <div className="noscroll flex overflow-x-auto snap-x snap-mandatory">{(imgs.length?imgs:[""]).map((u:string,i:number)=><Img key={i} src={S(u)} alt={S(p.name)} className="w-full shrink-0 snap-center aspect-[4/3]"/>)}</div>
-  <div className="p-5"><span className="pill bg-sky-50 text-primary">{S(p.type)||CATS[p.category]?.t||""}</span><h2 className="font-bold text-xl text-navy mt-2">{S(p.name)}</h2>
+  <div className="p-5"><span className="pill bg-teal-50 text-primary">{S(p.type)||CATS[p.category]?.t||""}</span><h2 className="font-bold text-xl text-navy mt-2">{S(p.name)}</h2>
    <p className="text-primary font-bold text-xl mt-1">{S(p.priceLabel)||(p.price?`৳${S(p.price)}`:p.rate?`৳${S(p.rate)} / ${S(p.unit)||"ইউনিট"}`:"মূল্য জানতে যোগাযোগ করুন")}</p>
    {av!=="available"&&<span className="pill bg-slate-100 text-slate-600 inline-block mt-2">{AVAIL[av]||av}</span>}
    {(p.fullDescription||p.shortDescription)&&<p className="text-sm text-slate-600 mt-4 whitespace-pre-line">{S(p.fullDescription)||S(p.shortDescription)}</p>}
