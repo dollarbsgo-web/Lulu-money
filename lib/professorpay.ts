@@ -9,22 +9,21 @@ async function ppFetch(path:string,body:any){
  const r=await fetch(ppBase()+path,{method:"POST",headers:headers(),body:JSON.stringify(body),cache:"no-store"});
  const j=await r.json().catch(()=>({}));return {ok:r.ok,status:r.status,j};}
 export async function ppCheckout(p:{amountPoisha:number;name:string;email:string;orderId:string;kind:string;origin:string}){
- const {ok,status,j}=await ppFetch("/api/checkout-v2",{amount:p.amountPoisha/100,currency:"BDT",
-  customer_name:p.name||"Customer",customer_email:p.email,
+ const {ok,status,j}=await ppFetch("/api/create-payment",{amount:p.amountPoisha/100,currency:"BDT",
+  full_name:p.name||"Customer",email_address:p.email,
   metadata:{order_id:p.orderId,kind:p.kind,brand:"Lulu Money"},
-  success_url:`${p.origin}/pay/return?order=${p.orderId}&result=success`,
-  cancel_url:`${p.origin}/pay/return?order=${p.orderId}&result=cancel`,
+  return_url:`${p.origin}/pay/return?order=${p.orderId}`,
   webhook_url:`${p.origin}/api/pay/webhook`});
  const d=j?.data||j||{};
- const url=d.checkout_url||d.checkoutUrl||d.url||"";
+ const url=d.checkout_url||d.pp_url||d.checkoutUrl||d.url||"";
  if(!ok||!url){console.error("Profess0rPay checkout failed",status,JSON.stringify(j).slice(0,500));
   const em=d.message||d.error||j?.message||j?.error;
   throw new Error((typeof em==="string"?em:em?JSON.stringify(em).slice(0,300):"")||`পেমেন্ট গেটওয়ে চালু হয়নি (${status})। একটু পরে আবার চেষ্টা করুন।`);}
- return {checkoutUrl:String(url),invoiceId:String(d.invoice_id||d.invoiceId||""),transactionId:String(d.transaction_id||d.transactionId||"")};}
+ return {checkoutUrl:String(url),invoiceId:String(d.pp_id||d.invoice_id||d.invoiceId||""),transactionId:String(d.pp_id||d.transaction_id||d.transactionId||"")};}
 const PAID=["paid","completed","complete","success","successful","verified","approved"];
 export const isPaidStatus=(s:any)=>PAID.includes(String(s||"").trim().toLowerCase());
 export async function ppVerify(invoiceId:string,transactionId:string){
- const {ok,j}=await ppFetch("/api/verify-payment",{invoice_id:invoiceId,transaction_id:transactionId});
+ const {ok,j}=await ppFetch("/api/verify-payment",{pp_id:invoiceId||transactionId});
  const d=j?.data||j||{};
  const status=d.status||d.payment_status||d.state||"";
  const amt=d.amount??d.paid_amount??d.total;

@@ -11,7 +11,7 @@ export async function POST(req:Request){
  const a=getAdminSdk();if(!a)return NextResponse.json({error:"server not configured"},{status:503});
  let j:any={};try{j=JSON.parse(raw);}catch{return NextResponse.json({error:"bad json"},{status:400});}
  const d=j?.data||j||{};const meta=d.metadata||j.metadata||{};
- const invoiceId=String(d.invoice_id||d.invoiceId||"");
+ const invoiceId=String(d.pp_id||d.invoice_id||d.invoiceId||"");
  const transactionId=String(d.transaction_id||d.transactionId||"");
  let orderId=String(meta.order_id||meta.orderId||d.order_id||"");
  if(!orderId&&(invoiceId||transactionId)){
