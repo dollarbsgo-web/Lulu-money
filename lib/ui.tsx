@@ -12,7 +12,7 @@ import {useSettings,useBalance,useNotifs} from "./data";
 import {useAuth,normPhone,validPhone} from "./auth";
 import {Safe} from "../components/Safe";
 import {Avatar} from "../components/Avatar";
-import {enablePush} from "./push";
+import PushPrompt from "../components/PushPrompt";
 import {trackVisit} from "./track";
 export const S=(v:any)=>v==null||typeof v==="object"?"":String(v);
 export const taka=(p:number)=>"৳"+((p||0)/100).toLocaleString("en-IN",{maximumFractionDigits:2});
@@ -38,20 +38,6 @@ export function NeedPhone(){
   {e&&<p className="text-red-600 text-sm mt-2">{e}</p>}<button className="btn mt-3" onClick={save}>নম্বর সংরক্ষণ করুন</button></div>;}
 export function Logo({h=44,dark=false}:{h?:number;dark?:boolean}){const s=useSettings();const b=S(s.brandName)||"DigiDollar";
  return s.logoUrl?<img src={S(s.logoUrl)} alt={b} style={{height:h}} className="max-w-[200px] object-contain"/>:<span style={{fontSize:h*0.62}} className={`font-extrabold tracking-tight leading-none ${dark?"text-white":"text-navy"}`}>{b}</span>;}
-function NotifPrompt(){const {user}=useAuth();const [open,setOpen]=useState(false);const [e,setE]=useState("");const [b,setB]=useState(false);
- useEffect(()=>{try{if(typeof Notification==="undefined"||Notification.permission!=="default"||localStorage.getItem("nd"))return;}catch{return;}
-  const w:any=window;if(!w.__t0)w.__t0=Date.now();if(w.__shown)return;
-  const t=setTimeout(()=>{if(!w.__shown){w.__shown=1;setOpen(true);}},Math.max(0,60000-(Date.now()-w.__t0)));return()=>clearTimeout(t);},[]);
- if(!open)return null;
- const done=()=>{setOpen(false);window.dispatchEvent(new Event("nd-change"));};
- const allow=async()=>{setE("");setB(true);try{await enablePush(user?.uid||"guest");done();}catch(x:any){setE(x.message);}finally{setB(false);}};
- const cancel=()=>{try{localStorage.setItem("nd",String(Date.now()));}catch{}done();};
- return <div className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center p-4"><div className="bg-white rounded-3xl p-6 max-w-sm w-full text-center">
-  <span className="w-16 h-16 mx-auto rounded-full bg-teal-50 text-primary flex items-center justify-center"><BellRing size={30}/></span>
-  <h2 className="font-bold text-xl text-navy mt-3">নোটিফিকেশন চালু করুন</h2>
-  <p className="text-sm text-slate-500 mt-2">আমাদের নতুন অফার, ডলার রেট, বিশেষ ডিসকাউন্ট এবং আপনার অর্ডারের আপডেট সরাসরি আপনার মোবাইল বা কম্পিউটারে পেতে নোটিফিকেশন চালু করুন।</p>
-  {e&&<p className="text-red-600 text-xs mt-3">{e}</p>}
-  <button className="btn mt-4" disabled={b} onClick={allow}>{b?<Loader2 className="animate-spin" size={18}/>:"Allow Notifications"}</button><button className="btn2 mt-3" onClick={cancel}>Cancel</button></div></div>;}
 function Header(){const s=useSettings();const {user,profile}=useAuth();const bal=useBalance(user?.uid);const nt=useNotifs(user?.uid);const [dot,setDot]=useState(false);const [cnt,setCnt]=useState(0);
  useEffect(()=>{const f=()=>{try{const rd=new Set<string>(JSON.parse(localStorage.getItem("nread")||"[]"));setCnt((nt||[]).filter((x:any)=>!rd.has(x.id)).length);
   setDot(typeof Notification!=="undefined"&&Notification.permission!=="granted"&&!!localStorage.getItem("nd"));}catch{}};f();window.addEventListener("nd-change",f);return()=>window.removeEventListener("nd-change",f);},[nt]);
@@ -97,7 +83,7 @@ export function Shell({children,title,back}:{children:ReactNode;title?:string;ba
   <Link href="/support" className="fixed right-3 bottom-20 z-30 flex items-center gap-2"><span className="bg-red-600 text-white text-sm px-3 py-2 rounded-md shadow">সাহায্য লাগবে?</span><span className="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg"><Phone size={20}/></span></Link>
   <nav className="fixed bottom-0 inset-x-0 z-40"><div className="mx-auto max-w-[480px] md:max-w-3xl lg:max-w-5xl bg-white border-t grid grid-cols-4">
    {nav.map(([h,l,I])=><Link key={l} href={h} className={`py-2.5 flex flex-col items-center text-[11px] gap-1 ${on(h)?"text-primary font-bold":"text-slate-600"}`}><I size={22}/>{l}</Link>)}</div></nav>
-  <NotifPrompt/></div></div>;}
+  <PushPrompt uid={user?.uid}/></div></div>;}
 export function AuthShell({children,sub}:{children:ReactNode;sub:string}){
  const s=useSettings();
  useEffect(()=>{document.title=S(s.brandName)||"DigiDollar";},[s]);
