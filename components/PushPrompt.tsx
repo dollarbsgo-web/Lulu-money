@@ -8,10 +8,9 @@ export default function PushPrompt({uid,admin=false}:{uid?:string;admin?:boolean
  const check=async()=>{
   if(typeof Notification==="undefined"){setPerm("unsupported");setOpen(true);return;}
   const p=Notification.permission;setPerm(p);
-  if(p==="granted"){
-   // permission থাকলেও token save/refresh নিশ্চিত করো
+  if(p==="granted"&&localStorage.getItem("fcm")){
    try{await enablePush(uid||"guest",admin?"admin":"user");setOpen(false);}catch(x:any){setE(x.message||"");setOpen(true);}
-  }else setOpen(true);
+  }else setOpen(true); // সঙ্গে সঙ্গে popup; token না থাকলেও দেখাবে
  };
  useEffect(()=>{check();const f=()=>{if(document.visibilityState==="visible")check();};document.addEventListener("visibilitychange",f);return()=>{document.removeEventListener("visibilitychange",f);clearTimeout(timer.current);};},[uid,admin]);
  if(!open)return null;

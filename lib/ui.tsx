@@ -83,7 +83,7 @@ export function Shell({children,title,back}:{children:ReactNode;title?:string;ba
   <Link href="/support" className="fixed right-3 bottom-20 z-30 flex items-center gap-2"><span className="bg-red-600 text-white text-sm px-3 py-2 rounded-md shadow">সাহায্য লাগবে?</span><span className="w-12 h-12 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg"><Phone size={20}/></span></Link>
   <nav className="fixed bottom-0 inset-x-0 z-40"><div className="mx-auto max-w-[480px] md:max-w-3xl lg:max-w-5xl bg-white border-t grid grid-cols-4">
    {nav.map(([h,l,I])=><Link key={l} href={h} className={`py-2.5 flex flex-col items-center text-[11px] gap-1 ${on(h)?"text-primary font-bold":"text-slate-600"}`}><I size={22}/>{l}</Link>)}</div></nav>
-  <PushPrompt uid={user?.uid}/></div></div>;}
+  </div></div>;}
 export function AuthShell({children,sub}:{children:ReactNode;sub:string}){
  const s=useSettings();
  useEffect(()=>{document.title=S(s.brandName)||"DigiDollar";},[s]);
