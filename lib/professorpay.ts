@@ -18,7 +18,8 @@ export async function ppCheckout(p:{amountPoisha:number;name:string;email:string
  const d=j?.data||j||{};
  const url=d.checkout_url||d.checkoutUrl||d.url||"";
  if(!ok||!url){console.error("Profess0rPay checkout failed",status,JSON.stringify(j).slice(0,500));
-  throw new Error(d.message||d.error||j?.message||j?.error||`পেমেন্ট গেটওয়ে চালু হয়নি (${status})। একটু পরে আবার চেষ্টা করুন।`);}
+  const em=d.message||d.error||j?.message||j?.error;
+  throw new Error((typeof em==="string"?em:em?JSON.stringify(em).slice(0,300):"")||`পেমেন্ট গেটওয়ে চালু হয়নি (${status})। একটু পরে আবার চেষ্টা করুন।`);}
  return {checkoutUrl:String(url),invoiceId:String(d.invoice_id||d.invoiceId||""),transactionId:String(d.transaction_id||d.transactionId||"")};}
 const PAID=["paid","completed","complete","success","successful","verified","approved"];
 export const isPaidStatus=(s:any)=>PAID.includes(String(s||"").trim().toLowerCase());
