@@ -4,8 +4,17 @@ import {getAuth} from "firebase-admin/auth";
 import {getMessaging} from "firebase-admin/messaging";
 // FIREBASE_SERVICE_ACCOUNT না থাকলে null — তখন শুধু সাধারণ ফিচার চলবে
 export function getAdminSdk(){
- const raw=process.env.FIREBASE_SERVICE_ACCOUNT;if(!raw)return null;
- try{if(!getApps().length)initializeApp({credential:cert(JSON.parse(raw))});return {db:getFirestore(),auth:getAuth(),msg:getMessaging()};}catch{return null;}}
+ const raw0=process.env.FIREBASE_SERVICE_ACCOUNT;if(!raw0)return null;
+ try{
+  let raw=raw0.trim();
+  if(!raw.startsWith("{"))raw=Buffer.from(raw,"base64").toString("utf8"); // base64-encoded JSON also accepted
+  const j=JSON.parse(raw);
+  const sa={projectId:j.projectId||j.project_id,clientEmail:j.clientEmail||j.client_email,
+   privateKey:String(j.privateKey||j.private_key||"").replace(/\\n/g,"\n")};
+  if(!sa.projectId||!sa.clientEmail||!sa.privateKey)throw new Error("service account fields missing");
+  if(!getApps().length)initializeApp({credential:cert(sa)});
+  return {db:getFirestore(),auth:getAuth(),msg:getMessaging()};
+ }catch(e:any){console.error("FIREBASE_SERVICE_ACCOUNT parse/init failed:",e?.message||e);return null;}}
 export async function verifyAdmin(req:Request){
  const a=getAdminSdk();if(!a)return {err:"সার্ভার সেটআপ করা নেই (FIREBASE_SERVICE_ACCOUNT)",status:503} as any;
  const tok=(req.headers.get("authorization")||"").replace("Bearer ","");
