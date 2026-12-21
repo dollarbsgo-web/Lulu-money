@@ -1,5 +1,5 @@
 import {Globe,Megaphone,CreditCard,BadgeCheck,Cloud} from "lucide-react";
-export const DEF:any={brandName:"DigiDollar",whatsapp:"8801607659114",email:"dollarbsgo@gmail.com"};
+export const DEF:any={brandName:"Lulu Money",whatsapp:"8801607659114",email:"dollarbsgo@gmail.com"};
 export const FB="https://www.facebook.com/share/1EaDGmxiRR/";
 export const APP="https://play.google.com/store/apps/details?id=com.lulu.luluone";
 export const DEF_PM:any[]=[{id:"bkash",name:"bKash",accountNumber:"01607659114",accountType:"Send Money",accountName:"",instructions:""},{id:"nagad",name:"Nagad",accountNumber:"01607659114",accountType:"Send Money",accountName:"",instructions:""}];

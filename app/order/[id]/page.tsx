@@ -6,9 +6,9 @@ import {CheckCircle2,Loader2} from "lucide-react";
 import {useAuth} from "@/lib/auth";import {useDocData,usePayMethods,useFlag} from "@/lib/data";
 import {uploadProof,placeOrder,orderErr} from "@/lib/order";import {CATS} from "@/lib/cats";
 import {Shell,Img,Loading,Empty,Step,NeedPhone,taka,S} from "@/lib/ui";
-import {MethodPicker,Proof} from "@/components/Pay";import ProviderCard from "@/components/ProviderCard";
+import {MethodPicker,Proof} from "@/components/Pay";import ProviderCard from "@/components/ProviderCard";import AutoPay from "@/components/AutoPay";import {startAutoPayment} from "@/lib/payClient";
 export default function P(){
- const {id}=useParams() as any;const {user,profile,loading}=useAuth();const it=useDocData("items",id);const methods=usePayMethods("in");const allowProof=useFlag("proofUpload");
+ const {id}=useParams() as any;const {user,profile,loading}=useAuth();const it=useDocData("items",id);const methods=usePayMethods("in");const allowProof=useFlag("proofUpload");const manual=useFlag("manualPayment");
  const [amt,setAmt]=useState("");const [acct,setAcct]=useState("");const [pm,setPm]=useState<any>(null);const [tx,setTx]=useState("");const [file,setFile]=useState<File|null>(null);const [prev,setPrev]=useState("");
  const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const [done,setDone]=useState("");
  if(loading||it===undefined||methods===null)return <Shell back><Loading/></Shell>;
@@ -19,6 +19,12 @@ export default function P(){
  if(!profile?.phone)return <Shell back title={S(it.name)}><NeedPhone/></Shell>;
  const rated=!!it.rate&&!it.price;const a=parseFloat(amt||"0");const min=Number(it.minAmount||0),max=Number(it.maxAmount||0);
  const base=rated?Math.round(a*Number(it.rate)*100):Math.round(Number(it.price)*100);const fp=Number(it.feePercent||0);const fee=Math.round(base*fp/100);const total=base+fee;const cat=CATS[it.category]||{g:"other",wa:false};
+ async function autoPay(){setErr("");
+  if(rated){if(!(a>0))return setErr("পরিমাণ লিখুন।");if(min&&a<min)return setErr(`সর্বনিম্ন ${min} ${S(it.unit)}`);if(max&&a>max)return setErr(`সর্বোচ্চ ${max} ${S(it.unit)}`);}
+  if(it.inputLabel&&!acct.trim())return setErr(`${S(it.inputLabel)} লিখুন।`);
+  if(!confirm(`পেমেন্ট করতে চান?\n${S(it.name)} → ${taka(total)}`))return;setBusy(true);
+  try{await startAutoPayment({kind:"item",itemId:id,amount:rated?a:1,walletAccount:acct.trim()});}
+  catch(e:any){setErr(e.message||"পেমেন্ট শুরু হয়নি।");setBusy(false);}}
  async function submit(){setErr("");
   if(rated){if(!(a>0))return setErr("পরিমাণ লিখুন।");if(min&&a<min)return setErr(`সর্বনিম্ন ${min} ${S(it.unit)}`);if(max&&a>max)return setErr(`সর্বোচ্চ ${max} ${S(it.unit)}`);}
   if(it.inputLabel&&!acct.trim())return setErr(`${S(it.inputLabel)} লিখুন।`);if(!pm)return setErr("পেমেন্ট মেথড বেছে নিন।");
@@ -36,8 +42,11 @@ export default function P(){
   {rated&&<Step n={n++} title="পরিমাণ"><div className="flex items-center gap-2"><input className="input" inputMode="decimal" placeholder={`পরিমাণ (${S(it.unit)||"ইউনিট"})`} value={amt} onChange={e=>setAmt(e.target.value.replace(/[^0-9.]/g,""))}/></div>
    {(min||max)&&<p className="text-xs text-slate-400 mt-1">লিমিট: {min} – {max||"সীমাহীন"}</p>}{a>0&&<p className="mt-2 font-bold text-navy">মোট: {taka(total)}{fee>0&&` (সার্ভিস চার্জ ${fp}% সহ)`}</p>}</Step>}
   {it.inputLabel&&<Step n={n++} title={S(it.inputLabel)}><input className="input" placeholder={S(it.inputLabel)} value={acct} onChange={e=>setAcct(e.target.value)}/></Step>}
-  <Step n={n++} title="পেমেন্ট মেথড"><MethodPicker methods={methods} pm={pm} setPm={setPm}>{null}</MethodPicker>
+  {!manual?<Step n={n++} title="অটো পেমেন্ট"><AutoPay amountPoisha={total} busy={busy} onPay={autoPay}/></Step>
+  :<><Step n={n++} title="পেমেন্ট মেথড"><MethodPicker methods={methods} pm={pm} setPm={setPm}>{null}</MethodPicker>
    {pm&&<ProviderCard pm={pm} amount={total>0?taka(total):""}><Proof tx={tx} setTx={setTx} file={file} setFile={setFile} prev={prev} setPrev={setPrev} setErr={setErr} allowProof={allowProof}/></ProviderCard>}</Step>
   {err&&<p className="text-red-600 text-sm mt-4 bg-red-50 rounded-xl p-3">{err}</p>}
-  <button className="btn mt-4" disabled={busy} onClick={submit}>{busy?<><Loader2 className="animate-spin" size={18}/>জমা হচ্ছে…</>:"অর্ডার জমা দিন"}</button>
-  <p className="text-xs text-slate-400 text-center mt-3">পেমেন্ট যাচাই না হওয়া পর্যন্ত অর্ডার Pending থাকবে।</p></Shell>;}
+  </>}
+  {err&&!manual&&<p className="text-red-600 text-sm mt-4 bg-red-50 rounded-xl p-3">{err}</p>}
+  {manual&&<><button className="btn mt-4" disabled={busy} onClick={submit}>{busy?<><Loader2 className="animate-spin" size={18}/>জমা হচ্ছে…</>:"অর্ডার জমা দিন"}</button>
+  <p className="text-xs text-slate-400 text-center mt-3">পেমেন্ট যাচাই না হওয়া পর্যন্ত অর্ডার Pending থাকবে।</p></>}</Shell>;}

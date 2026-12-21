@@ -13,7 +13,7 @@ export default function P(){
    const a=await getDoc(doc(db,"admins",c.user.uid));if(!a.exists()||a.data().active===false){await signOut(auth);throw new Error("x");}
    localStorage.removeItem("afail");addDoc(collection(db,"adminLogs"),{adminId:c.user.uid,adminName:a.data().name||"",action:"login",target:"",detail:"",createdAt:serverTimestamp()}).catch(()=>{});location.href="/admin/dashboard";}
   catch{const f=Number(localStorage.getItem("afail")||0)+1;localStorage.setItem("afail",String(f));if(f>=5){localStorage.setItem("alock",String(Date.now()+5*60000));localStorage.setItem("afail","0");}setE("লগইন ব্যর্থ। নম্বর/পাসওয়ার্ড ভুল অথবা অ্যাডমিন অনুমতি নেই।");}finally{setB(false);}};
- const brand=String(s.brandName||"DigiDollar");
+ const brand=String(s.brandName||"Lulu Money");
  return <div className="login-bg relative min-h-screen overflow-hidden flex items-center justify-center p-5">
   <div className="login-pat absolute inset-0"/><div className="absolute -top-24 -left-20 w-72 h-72 rounded-full bg-white/40 blur-2xl"/><div className="absolute -bottom-28 -right-16 w-80 h-80 rounded-full bg-teal-300/40 blur-2xl"/>
   <div className="relative w-full max-w-sm">
