@@ -9,7 +9,7 @@ async function ppFetch(path:string,body:any){
  const r=await fetch(ppBase()+path,{method:"POST",headers:headers(),body:JSON.stringify(body),cache:"no-store"});
  const j=await r.json().catch(()=>({}));return {ok:r.ok,status:r.status,j};}
 export async function ppCheckout(p:{amountPoisha:number;name:string;email:string;orderId:string;kind:string;origin:string}){
- const {ok,j}=await ppFetch("/api/checkout-v2",{amount:p.amountPoisha/100,currency:"BDT",
+ const {ok,status,j}=await ppFetch("/api/checkout-v2",{amount:p.amountPoisha/100,currency:"BDT",
   customer_name:p.name||"Customer",customer_email:p.email,
   metadata:{order_id:p.orderId,kind:p.kind,brand:"Lulu Money"},
   success_url:`${p.origin}/pay/return?order=${p.orderId}&result=success`,
@@ -17,7 +17,8 @@ export async function ppCheckout(p:{amountPoisha:number;name:string;email:string
   webhook_url:`${p.origin}/api/pay/webhook`});
  const d=j?.data||j||{};
  const url=d.checkout_url||d.checkoutUrl||d.url||"";
- if(!ok||!url)throw new Error(d.message||j?.message||"পেমেন্ট গেটওয়ে চালু হয়নি। একটু পরে আবার চেষ্টা করুন।");
+ if(!ok||!url){console.error("Profess0rPay checkout failed",status,JSON.stringify(j).slice(0,500));
+  throw new Error(d.message||d.error||j?.message||j?.error||`পেমেন্ট গেটওয়ে চালু হয়নি (${status})। একটু পরে আবার চেষ্টা করুন।`);}
  return {checkoutUrl:String(url),invoiceId:String(d.invoice_id||d.invoiceId||""),transactionId:String(d.transaction_id||d.transactionId||"")};}
 const PAID=["paid","completed","complete","success","successful","verified","approved"];
 export const isPaidStatus=(s:any)=>PAID.includes(String(s||"").trim().toLowerCase());
