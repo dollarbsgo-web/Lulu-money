@@ -25,9 +25,9 @@ export default function OrderFlow({type}:{type:"buy"|"sell"}){
   if(!(cents>0))return setErr("ডলারের পরিমাণ লিখুন।");if(min&&cents<min*100)return setErr(`সর্বনিম্ন $${min} দিতে হবে।`);if(max&&cents>max*100)return setErr(`সর্বোচ্চ $${max} দেওয়া যাবে।`);
   if(!acct.trim())return setErr(S(w.recipientLabel)?`${S(w.recipientLabel)} লিখুন।`:"আপনার ওয়ালেট তথ্য লিখুন।");setStage(2);};
  async function submit(){setErr("");
-  if(!pm&&buy)return setErr("পেমেন্ট মেথড বেছে নিন।");if(tx.trim().length<4)return setErr("ট্রানজেকশন আইডি লিখুন।");if(!file)return setErr("পেমেন্টের স্ক্রিনশট আপলোড করুন (বাধ্যতামূলক)।");
+  if(!pm&&buy)return setErr("পেমেন্ট মেথড বেছে নিন।");if(tx.trim().length<4)return setErr("ট্রানজেকশন আইডি লিখুন।");
   setBusy(true);
-  try{const url=await uploadProof(file!,setProg);const pmx=pm||{id:"usd",name:"USD Transfer"};
+  try{const url=file?await uploadProof(file,setProg):"";const pmx=pm||{id:"usd",name:"USD Transfer"};
    setDone(await placeOrder(user.uid,pmx.id,tx,{orderType:type,group:type,walletId:id,itemSnapshot:{name:S(w.name),logoUrl:S(w.logoUrl)},usdCents:cents,
     rateSnapshot:{rate,feePercent:fp,quotedAt:new Date().toISOString()},basePoisha:base,feePoisha:fee,totalPoisha:total,creditToWallet:!buy,
     paymentMethodSnapshot:{id:pmx.id,name:S(pmx.name),accountName:S(pmx.accountName),accountNumber:S(pmx.accountNumber),accountType:S(pmx.accountType),instructions:S(pmx.instructions)},

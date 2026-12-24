@@ -16,18 +16,25 @@ export async function POST(req:Request){
  if(rated){if(!(qty>0))return NextResponse.json({error:"পরিমাণ দিন"},{status:400});if(it.minAmount&&qty<Number(it.minAmount))return NextResponse.json({error:`সর্বনিম্ন ${it.minAmount}`},{status:400});if(it.maxAmount&&qty>Number(it.maxAmount))return NextResponse.json({error:`সর্বোচ্চ ${it.maxAmount}`},{status:400});}
  let pkg:any=null;if(it.packages&&String(b.pkg||"")){pkg=String(it.packages).split("\n").map((l:string)=>l.split("|").map((x:string)=>x.trim())).find((p:string[])=>p[0]===String(b.pkg));if(!pkg)return NextResponse.json({error:"প্যাকেজ পাওয়া যায়নি"},{status:400});}
  const unit=pkg?Number(pkg[1]):rated?Number(it.rate)*qty:Number(it.price);if(!(unit>0))return NextResponse.json({error:"দাম নির্ধারিত নেই"},{status:400});
- const base=Math.round(unit*100);const fee=Math.round(base*Number(it.feePercent||0)/100);const total=base+fee;
+ const base0=Math.round(unit*100);const fee0=Math.round(base0*Number(it.feePercent||0)/100);let disc=0;let cpn:any=null;const cid=t(b.couponId,80);
+ if(cid){const cs=await a.db.doc(`userCoupons/${uid}_${cid}`).get();const od=await a.db.doc(`offers/${cid}`).get();const c:any=cs.data(),of:any=od.data();const now=Date.now();
+  if(!c||!of||c.status!=="collected"||of.active===false||(of.expiresAt?.toMillis&&of.expiresAt.toMillis()<now)||(of.startAt?.toMillis&&of.startAt.toMillis()>now))return NextResponse.json({error:"কুপনটি ব্যবহারযোগ্য নয়"},{status:400});
+  if(of.appliesTo&&of.appliesTo!=="all"&&of.appliesTo!==String(it.category||"")&&of.appliesTo!==itemId)return NextResponse.json({error:"এই কুপন এই সার্ভিসে প্রযোজ্য নয়"},{status:400});
+  if(of.minPurchase&&base0<Math.round(Number(of.minPurchase)*100))return NextResponse.json({error:`ন্যূনতম ৳${of.minPurchase} অর্ডার লাগবে`},{status:400});
+  const v=Number(of.discountValue||0);disc=of.discountType==="percent"?Math.round(base0*Math.min(v,100)/100):Math.round(v*100);if(of.maxDiscount)disc=Math.min(disc,Math.round(Number(of.maxDiscount)*100));disc=Math.max(0,Math.min(disc,base0));cpn={id:cid,title:of.title||""};}
+ const base=base0-disc;const fee=Math.round(base*Number(it.feePercent||0)/100);const total=base+fee;
  const det:any={};for(const k of Object.keys(b.fields||{}).slice(0,12))det[k.slice(0,30)]=t((b.fields as any)[k],400);
  const oid="pu"+idem;const oref=a.db.doc(`orders/${oid}`),bref=a.db.doc(`balances/${uid}`),uref=a.db.doc(`users/${uid}`);
  try{const r=await a.db.runTransaction(async(tx:any)=>{
   const [os,bs,us]=await Promise.all([tx.get(oref),tx.get(bref),tx.get(uref)]);
   if(os.exists){if(os.data().userId!==uid)throw new Error("conflict");return {dup:true,name:""};}
+  if(cpn){const cr=a.db.doc(`userCoupons/${uid}_${cpn.id}`);const cd=await tx.get(cr);if(!cd.exists||cd.data().status!=="collected")throw new Error("কুপন আগেই ব্যবহার হয়েছে");tx.update(cr,{status:"used",orderId:oid,usedAt:FieldValue.serverTimestamp()});}
   const u=us.data()||{};if(u.status==="blocked")throw new Error("অ্যাকাউন্ট বন্ধ আছে");
   const bal=bs.data()||{};const av=bal.available||0;if(av<total)throw new Error("ওয়ালেট ব্যালেন্স যথেষ্ট নয়। আগে ডিপোজিট করুন।");
   tx.set(bref,{available:av-total,totalSpent:(bal.totalSpent||0)+total,updatedAt:FieldValue.serverTimestamp()},{merge:true});
   const cat=String(it.category||"");
   tx.set(oref,{userId:uid,orderType:"item",group:GM[cat]||"other",category:cat,itemId,itemSnapshot:{name:it.name||"",logoUrl:it.imageUrl||"",category:cat},amount:rated?qty:1,unit:it.unit||"",package:pkg?{name:pkg[0],price:Number(pkg[1]),duration:pkg[2]||""}:null,
-   rateSnapshot:{rate:Number(it.rate||it.price||0),feePercent:Number(it.feePercent||0)},basePoisha:base,feePoisha:fee,totalPoisha:total,usdCents:0,whatsappAfter:it.whatsappAfter!=null?!!it.whatsappAfter:!!WA[cat],
+   rateSnapshot:{rate:Number(it.rate||it.price||0),feePercent:Number(it.feePercent||0)},basePoisha:base,discountPoisha:disc,coupon:cpn,feePoisha:fee,totalPoisha:total,usdCents:0,whatsappAfter:it.whatsappAfter!=null?!!it.whatsappAfter:!!WA[cat],
    paidFromBalance:true,paymentMethodSnapshot:{id:"wallet",name:"ওয়ালেট ব্যালেন্স",accountName:"",accountNumber:"",accountType:"",instructions:""},transactionId:"WALLET-"+idem.slice(0,8).toUpperCase(),
    orderDetails:det,customerDetails:{name:u.name||"",phone:u.phone||"",walletAccount:det.adAccountId||det.deliveryEmail||det.acct||"",payoutNumber:""},
    status:"pending",statusHistory:[{status:"pending",at:Timestamp.now(),note:"ওয়ালেট থেকে পেমেন্ট"}],createdAt:FieldValue.serverTimestamp(),updatedAt:FieldValue.serverTimestamp()});

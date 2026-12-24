@@ -1,21 +1,21 @@
-# অটো পেমেন্ট গেটওয়ে (ম্যানুয়াল ↔ অটো টগল)
+# Profess0rPay অটো গেটওয়ে (v8)
+Base: `https://pay.coinshoaib.com` • Create: `POST /api/create-payment` • Verify: `POST /api/verify-payment` • Header: `Authorization: Bearer <API_KEY>`
+Webhook URL (গেটওয়ে প্যানেলে বসান): `https://lulumoney.vercel.app/api/gateway/webhook`
 
-Admin → Website Settings → **Deposit Payment Mode**
-- ম্যানুয়াল ON + গেটওয়ে OFF = শুধু বিকাশ/নগদ/ব্যাংক (স্ক্রিনশটসহ)
-- ম্যানুয়াল OFF + গেটওয়ে ON = শুধু অটো পেমেন্ট
-- দুটোই ON = ইউজার দুটোই দেখবে
-
-## Vercel Environment Variables (শুধু Vercel-এ, কোডে/GitHub-এ নয়)
-| নাম | কাজ |
+## Vercel Environment Variables (শুধু Vercel-এ)
+| নাম | মান |
 |---|---|
-| `GATEWAY_BASE_URL` | গেটওয়ের API ঠিকানা (https://…) |
-| `GATEWAY_API_KEY` | গেটওয়ের API কী |
-| `GATEWAY_WEBHOOK_SECRET` | নিজে বানানো গোপন শব্দ; গেটওয়ের Webhook-এ header `x-webhook-secret` হিসেবে দিন |
-| `GATEWAY_CREATE_PATH` | (ঐচ্ছিক) পেমেন্ট-তৈরির পাথ, ডিফল্ট `/api/payment/create` |
+| `PROFESSORPAY_API_KEY` | গেটওয়ের API কী |
+| `PROFESSORPAY_WEBHOOK_SECRET` | গেটওয়ের Webhook secret (HMAC) |
+| `PROFESSORPAY_BASE_URL` | `https://pay.coinshoaib.com` |
+| `PROFESSORPAY_SIGNATURE_HEADER` | (ঐচ্ছিক) সিগনেচার হেডারের নাম, ডিফল্ট `x-signature` |
 
-Webhook URL গেটওয়েতে বসান: `https://আপনার-সাইট/api/gateway/webhook`
+Admin → Website Settings → Deposit Payment Mode থেকে ম্যানুয়াল/অটো টগল।
 
-## গুরুত্বপূর্ণ সীমাবদ্ধতা
-`pay.coinshoaib.com`-এর API ডকুমেন্ট আমি দেখতে পাইনি। তাই `app/api/gateway/create/route.ts` ও `webhook/route.ts` সাধারণ ফরম্যাটে লেখা
-(`order_id, amount, payment_url, status`)। তাদের ডকুমেন্টের ফিল্ডের নাম আলাদা হলে ওই দুই ফাইলে নাম মিলিয়ে নিতে হবে।
-টেস্ট ছোট অঙ্কে (টেস্ট ডেটা) করুন। ওয়েবহুক সফল হলে ওয়ালেটে টাকা ঠিক একবারই যোগ হয়।
+## কীভাবে কাজ করে
+1. `/api/gateway/create` — সার্ভারে pending ডিপোজিট অর্ডার (`gw…`) বানিয়ে `create-payment` ডাকে।
+2. ওয়েবহুক এলে HMAC-SHA256 (কাঁচা বডি, timing-safe) যাচাই → তারপর `verify-payment` দিয়ে আবার যাচাই → অ্যামাউন্ট/BDT মিলিয়ে ঠিক একবার ওয়ালেটে জমা (`gatewayTx/{id}` ইউনিক ডক + ট্রানজ্যাকশন)।
+3. রিডাইরেক্ট/ব্রাউজার সাকসেস শুধু `/api/gateway/verify` ডাকে; ওটা নিজে টাকা জমা করে না, সার্ভার গেটওয়েকে জিজ্ঞেস করে।
+
+## ⚠️ নিশ্চিত করতে হবে (ব্লকার)
+গেটওয়ের অফিসিয়াল API ডকুমেন্টের লিংক পাইনি এবং সাইট আমার এখান থেকে খোলেনি। তাই `lib/gateway.ts`-এর `pick*` ফাংশন (response/webhook-এর ফিল্ড নাম: payment url, transaction id, status, amount) এবং সিগনেচারের হেডার/ফরম্যাট **অনুমানভিত্তিক** (একাধিক সম্ভাব্য নাম পড়ে)। ডকুমেন্টের সঙ্গে মিলিয়ে ওই একটি ফাইল ঠিক করলেই হবে। না মিললে সেটআপ নিরাপদে ফেল করে (টাকা জমা হয় না), কখনো ভুয়া সফল দেখায় না।

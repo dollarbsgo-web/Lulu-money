@@ -2,7 +2,7 @@
 import Link from "next/link";
 import {usePathname} from "next/navigation";
 import {useEffect,useState,ReactNode} from "react";
-import {Home,CreditCard,ClipboardList,Wallet,User,ArrowLeft,Loader2,Bell,BellRing,Phone,Mail,Facebook,MessageCircle,Smartphone,Receipt,Eye,EyeOff} from "lucide-react";
+import {Home,CreditCard,ClipboardList,Wallet,User,ArrowLeft,Loader2,Bell,BellRing,Phone,Mail,Facebook,MessageCircle,Smartphone,Receipt,Eye,EyeOff,Headphones} from "lucide-react";
 import {getMessaging,onMessage,isSupported} from "firebase/messaging";
 import {app} from "./firebase";
 import {useToast} from "../components/Toast";
@@ -12,7 +12,7 @@ import {useSettings,useBalance,useNotifs} from "./data";
 import {useAuth,normPhone,validPhone} from "./auth";
 import {Safe} from "../components/Safe";
 import {Avatar} from "../components/Avatar";
-import {enablePush} from "./push";import {useBal} from "./bal";
+import {enablePush} from "./push";import {useBal} from "./bal";import {useLang} from "./i18n";
 import {trackVisit} from "./track";
 export const S=(v:any)=>v==null||typeof v==="object"?"":String(v);
 export const taka=(p:number)=>"৳"+((p||0)/100).toLocaleString("en-IN",{maximumFractionDigits:2});
@@ -59,6 +59,7 @@ function Header(){const {user,profile}=useAuth();const bal=useBalance(user?.uid)
   <Link href="/" className="min-w-0"><Brand h={38}/></Link>
   <div className="flex items-center gap-2 shrink-0">
    {user&&<div className="flex items-center gap-1.5 bg-teal-50 text-primary rounded-full pl-3 pr-2 py-1.5 text-sm font-bold"><Link href="/wallet" className="flex items-center gap-1"><Wallet size={15}/>{show?taka(bal?.available||0):"****"}</Link><button type="button" onClick={toggle} aria-label="ব্যালেন্স দেখান/লুকান" className="w-6 h-6 flex items-center justify-center">{show?<EyeOff size={15}/>:<Eye size={15}/>}</button></div>}
+   <Link href="/support" className="hidden min-[380px]:flex w-10 h-10 rounded-full bg-slate-100 items-center justify-center text-navy" aria-label="Support" title="Support"><Headphones size={19}/></Link>
    <Link href="/notifications" className="relative w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-navy" aria-label="নোটিফিকেশন"><Bell size={19}/>{cnt>0&&<span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center border-2 border-white">{cnt>99?"99+":cnt}</span>}</Link>
    {!user&&<Link href="/login" className="rounded-full bg-primary text-white text-sm font-semibold px-4 py-2">লগইন</Link>}
   </div></header>;}
@@ -87,7 +88,7 @@ export function Shell({children,title,back}:{children:ReactNode;title?:string;ba
  const {sticky}=useToast();
  useEffect(()=>{let un:any;(async()=>{try{if(!(await isSupported()))return;un=onMessage(getMessaging(app),(p:any)=>{const d=p.data||{};const t=p.notification?.title||d.title;if(t)sticky(t,p.notification?.body||d.body||"");window.dispatchEvent(new Event("nd-change"));});}catch{}})();return()=>{try{un&&un();}catch{}};},[]);
  const {profile}=useAuth();
- const nav:any[]=[["/","হোম",Home],["/wallet","ওয়ালেট",Wallet],["/orders","লেনদেন",Receipt],[user?"/account":"/login","প্রোফাইল",User]];
+ const {t}=useLang();const nav:any[]=[["/",t("হোম","Home"),Home],["/wallet",t("ওয়ালেট","Wallet"),Wallet],["/orders",t("লেনদেন","Orders"),Receipt],[user?"/account":"/login",t("প্রোফাইল","Profile"),User]];
  const on=(h:string)=>h==="/"?path==="/":path.startsWith(h)||(h==="/login"&&["/signup","/forgot"].includes(path))||(h==="/cards"&&path.startsWith("/c/card"));
  return <div className="min-h-screen bg-bg"><div className="mx-auto max-w-[480px] md:max-w-3xl lg:max-w-5xl bg-bg min-h-screen pb-24 relative">
   <Safe name="হেডার"><Header/></Safe>

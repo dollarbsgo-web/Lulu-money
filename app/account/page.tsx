@@ -3,7 +3,7 @@ import {useRef,useState} from "react";
 import Link from "next/link";
 import {doc,setDoc} from "firebase/firestore";
 import {Pencil,ClipboardList,Wallet,KeyRound,Bell,Headphones,Info,Shield,FileText,RotateCcw,Mail,LogOut,ChevronRight,Camera} from "lucide-react";
-import {db} from "@/lib/firebase";import {uploadProof} from "@/lib/order";
+import {db} from "@/lib/firebase";import {LangSwitch,useLang} from "@/lib/i18n";import {uploadProof} from "@/lib/order";
 import {Shell,Loading,NeedPhone,S} from "@/lib/ui";import {useAuth} from "@/lib/auth";import {Avatar,AVATARS} from "@/components/Avatar";
 export default function P(){const {user,profile,loading,logout}=useAuth();const [pick,setPick]=useState(false);const [name,setName]=useState<string|null>(null);const [m,setM]=useState("");const fr=useRef<HTMLInputElement>(null);
  if(loading)return <Shell><Loading/></Shell>;
@@ -19,6 +19,7 @@ export default function P(){const {user,profile,loading,logout}=useAuth();const 
    <p className="text-white/60 text-xs mt-1">User ID: {user.uid.slice(0,8).toUpperCase()}</p><span className="inline-block mt-2 pill bg-green-400/20 text-green-300">● Active</span></div>
   {pick&&<div className="card p-4 mt-4"><b className="text-navy">অ্যাভাটার বেছে নিন</b><div className="grid grid-cols-6 gap-2 mt-3">
    <button onClick={()=>upd({avatar:"letter",photoUrl:""})} className="rounded-full"><Avatar name={profile?.name} size={46}/></button>{AVATARS.map((a,i)=><button key={i} onClick={()=>upd({avatar:"a"+i,photoUrl:""})} className="rounded-full"><Avatar id={"a"+i} size={46}/></button>)}</div></div>}
+  <div className="card p-4 mt-4 flex items-center justify-between gap-3"><b className="text-navy">ভাষা / Language</b><LangSwitch/></div>
   {m&&<p className="text-sm text-red-600 bg-red-50 rounded-xl p-3 mt-3">{m}</p>}
   <div className="card p-4 mt-4"><h2 className="font-bold text-navy mb-2">ব্যক্তিগত তথ্য</h2>
    {name!==null?<div className="flex gap-2 mb-2"><input className="input" value={name} onChange={e=>setName(e.target.value)}/><button className="px-4 rounded-xl bg-primary text-white" onClick={async()=>{if(name.trim().length>1){await upd({name:name.trim()});setName(null);}}}>সেভ</button></div>:null}

@@ -24,8 +24,10 @@ body{@apply text-slate-800 antialiased;}
 .login-bg{background:radial-gradient(circle at 20% 15%,#e8fbf3 0,#c9f0e1 35%,#8fdcc0 100%)}
 .login-pat{background-image:radial-gradient(rgba(8,126,139,.12) 1.5px,transparent 1.5px);background-size:22px 22px}
 /* স্ক্রিন স্থিতিশীল: জুম/শেক নেই, ইনপুট ১৬px, নিরাপদ এরিয়া */
-html,body{overflow-x:hidden;max-width:100vw;-webkit-text-size-adjust:100%}
-body{font-family:var(--f1),var(--f2),system-ui,sans-serif;touch-action:manipulation;overscroll-behavior-y:none}
+html{-webkit-text-size-adjust:100%;overflow-y:auto;height:auto}
+body{overflow-x:clip;overflow-y:visible;height:auto;min-height:100%;-webkit-text-size-adjust:100%}
+body{font-family:var(--f1),var(--f2),system-ui,sans-serif;}
+button,a,input,select,textarea,label{touch-action:manipulation}
 input,select,textarea{font-size:16px!important}
 .safe-b{padding-bottom:env(safe-area-inset-bottom)}
 @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}

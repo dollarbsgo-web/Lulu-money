@@ -19,3 +19,11 @@ Cart, Bengali/English ভাষা বদল, কুপন কোড ও অফ�
 - নতুন হোমপেজ (ব্যালেন্স কার্ড ও Recent বাদ), হেডারে লুকানো ব্যালেন্স `****` (চোখ আইকন), অফার Collect, ফন্ট Hind Siliguri/Noto Sans Bengali, নাম Lulu Money, ফুটারে শুধু সত্যিকারের পেমেন্ট মেথড।
 - অটো গেটওয়ে টগল + `/api/gateway/*` (docs/GATEWAY.md)।
 - অ্যাভাটার-ওনলি প্রোফাইল (গ্যালারি আপলোড বাদ)।
+
+## v8
+- স্ক্রল ফিক্স: `html,body{overflow-x:hidden}` বাদ (body স্ক্রল-কন্টেইনার হয়ে মোবাইলে স্ক্রল আটকাত); এখন `body{overflow-x:clip}`।
+- স্ক্রিনশট এখন ঐচ্ছিক (ট্রানজেকশন আইডি বাধ্যতামূলক)।
+- হোম: ওয়ালেট কার্ড (দেখান/লুকান, Deposit/Withdraw), ৮টি অ্যাকশন (Subscriptions, Transactions সহ), Recent activity, হেডারে Support আইকন।
+- বাংলা ডিফল্ট + English সুইচ (প্রোফাইলে) — নেভ, হোম, ওয়ালেট কার্ডে প্রযোজ্য।
+- কুপন: Collect → চেকআউটে সিলেক্ট → সার্ভার ডিসকাউন্ট হিসাব/সংরক্ষণ → বাতিলে কুপন ফেরত; অফারে maxDiscount/usageLimit/appliesTo।
+- Profess0rPay: create + verify + HMAC webhook + re-verify + আইডেম্পোটেন্ট সেটেলমেন্ট (docs/GATEWAY.md)।
