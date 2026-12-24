@@ -1,9 +1,13 @@
 import {collection,doc,writeBatch,serverTimestamp,Timestamp} from "firebase/firestore";
 import {db,auth} from "./firebase";
-export async function uploadProof(file:File):Promise<string>{
- const fd=new FormData();fd.append("file",file);
- const t=await auth.currentUser?.getIdToken();const r=await fetch("/api/upload",{method:"POST",body:fd,headers:t?{Authorization:"Bearer "+t}:{}});const j=await r.json().catch(()=>({}));
- if(!r.ok||!j.url)throw new Error(j.error||"ছবি আপলোড হয়নি। আবার চেষ্টা করুন।");return j.url;}
+async function compress(f:File):Promise<File>{try{if(f.size<600*1024)return f;const bm=await createImageBitmap(f);const k=Math.min(1,1600/Math.max(bm.width,bm.height));const c=document.createElement("canvas");c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext("2d")!.drawImage(bm,0,0,c.width,c.height);
+ const b:Blob|null=await new Promise(r=>c.toBlob(r,"image/jpeg",0.82));return b&&b.size<f.size?new File([b],"proof.jpg",{type:"image/jpeg"}):f;}catch{return f;}}
+export async function uploadProof(file:File,onProgress?:(n:number)=>void):Promise<string>{
+ const f=await compress(file);const fd=new FormData();fd.append("file",f);const t=await auth.currentUser?.getIdToken();
+ return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open("POST","/api/upload");if(t)x.setRequestHeader("Authorization","Bearer "+t);
+  x.upload.onprogress=e=>{if(e.lengthComputable&&onProgress)onProgress(Math.round(e.loaded/e.total*100));};
+  x.onload=()=>{let j:any={};try{j=JSON.parse(x.responseText);}catch{}if(x.status<300&&j.url)res(j.url);else rej(new Error(j.error||"ছবি আপলোড হয়নি। আবার চেষ্টা করুন।"));};
+  x.onerror=()=>rej(new Error("ইন্টারনেট সমস্যা — ছবি আপলোড হয়নি।"));x.send(fd);});}
 export async function placeOrder(uid:string,pmId:string,tx:string,data:any):Promise<string>{
  const ref=doc(collection(db,"orders"));const txKey=`${pmId}_${tx.trim().toUpperCase().replace(/\s+/g,"")}`;
  const b=writeBatch(db);

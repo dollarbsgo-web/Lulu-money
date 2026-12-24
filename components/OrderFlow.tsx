@@ -6,13 +6,13 @@ import {CheckCircle2,Loader2,ShieldCheck} from "lucide-react";
 import {useDocData,usePayMethods,useFlag} from "@/lib/data";
 import {uploadProof,placeOrder,orderErr} from "@/lib/order";
 import {Shell,Loading,Empty,Step,taka,S,Img} from "@/lib/ui";
-import {MethodPicker,Proof} from "./Pay";import ProviderCard,{CopyBtn} from "./ProviderCard";import NeedLogin from "./NeedLogin";import AutoPay from "./AutoPay";import {startAutoPayment} from "@/lib/payClient";
+import {MethodPicker,Proof} from "./Pay";import ProviderCard,{CopyBtn} from "./ProviderCard";import NeedLogin from "./NeedLogin";
 const mask=(s:string)=>s.length<=4?s:s.slice(0,2)+"•".repeat(Math.max(2,s.length-4))+s.slice(-2);
 export default function OrderFlow({type}:{type:"buy"|"sell"}){
- const {id}=useParams() as any;const w=useDocData("wallets",id);const methods=usePayMethods("in");const allowProof=useFlag("proofUpload");const manual=useFlag("manualPayment");
+ const {id}=useParams() as any;const w=useDocData("wallets",id);const methods=usePayMethods("in");const allowProof=useFlag("proofUpload");
  const [stage,setStage]=useState(1);const [usd,setUsd]=useState("");const [pm,setPm]=useState<any>(null);const [acct,setAcct]=useState("");
  const [tx,setTx]=useState("");const [file,setFile]=useState<File|null>(null);const [prev,setPrev]=useState("");
- const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const [done,setDone]=useState("");const buy=type==="buy";
+ const [err,setErr]=useState("");const [busy,setBusy]=useState(false);const [prog,setProg]=useState(0);const [done,setDone]=useState("");const buy=type==="buy";
  return <NeedLogin title="অর্ডার" next={`/${type}/${id}`}>{({user,profile}:any)=>{
  if(w===undefined||methods===null)return <Shell back><Loading/></Shell>;
  if(!w||w.active===false||!w[type+"Enabled"]||(w.availability&&w.availability!=="available"))return <Shell back title="অর্ডার"><div className="mt-4"><Empty text="এই সার্ভিসটি এখন চালু নেই।"/></div></Shell>;
@@ -24,13 +24,10 @@ export default function OrderFlow({type}:{type:"buy"|"sell"}){
  const next=()=>{setErr("");
   if(!(cents>0))return setErr("ডলারের পরিমাণ লিখুন।");if(min&&cents<min*100)return setErr(`সর্বনিম্ন $${min} দিতে হবে।`);if(max&&cents>max*100)return setErr(`সর্বোচ্চ $${max} দেওয়া যাবে।`);
   if(!acct.trim())return setErr(S(w.recipientLabel)?`${S(w.recipientLabel)} লিখুন।`:"আপনার ওয়ালেট তথ্য লিখুন।");setStage(2);};
- async function autoPay(){setErr("");setBusy(true);
-  try{await startAutoPayment({kind:"buy",walletId:id,usd:cents/100,walletAccount:acct.trim()});}
-  catch(e:any){setErr(e.message||"পেমেন্ট শুরু হয়নি।");setBusy(false);}}
  async function submit(){setErr("");
-  if(!pm&&buy)return setErr("পেমেন্ট মেথড বেছে নিন।");if(tx.trim().length<4)return setErr("ট্রানজেকশন আইডি লিখুন।");
+  if(!pm&&buy)return setErr("পেমেন্ট মেথড বেছে নিন।");if(tx.trim().length<4)return setErr("ট্রানজেকশন আইডি লিখুন।");if(!file)return setErr("পেমেন্টের স্ক্রিনশট আপলোড করুন (বাধ্যতামূলক)।");
   setBusy(true);
-  try{const url=file?await uploadProof(file):"";const pmx=pm||{id:"usd",name:"USD Transfer"};
+  try{const url=await uploadProof(file!,setProg);const pmx=pm||{id:"usd",name:"USD Transfer"};
    setDone(await placeOrder(user.uid,pmx.id,tx,{orderType:type,group:type,walletId:id,itemSnapshot:{name:S(w.name),logoUrl:S(w.logoUrl)},usdCents:cents,
     rateSnapshot:{rate,feePercent:fp,quotedAt:new Date().toISOString()},basePoisha:base,feePoisha:fee,totalPoisha:total,creditToWallet:!buy,
     paymentMethodSnapshot:{id:pmx.id,name:S(pmx.name),accountName:S(pmx.accountName),accountNumber:S(pmx.accountNumber),accountType:S(pmx.accountType),instructions:S(pmx.instructions)},
@@ -51,14 +48,11 @@ export default function OrderFlow({type}:{type:"buy"|"sell"}){
   {stage===2&&<div className="card p-4 mt-3"><b className="text-navy">অর্ডার রিভিউ</b><div className="mt-2">{R("সার্ভিস",S(w.name))}{R(buy?"পেতে চান":"বিক্রি করবেন",`$${(cents/100).toFixed(2)}`)}{R("রেট",`৳${rate}`)}{R("ডলার × রেট",taka(base))}{fee>0&&R("ফি",taka(fee))}{R(buy?"মোট দিতে হবে":"ওয়ালেটে জমা হবে (যাচাইয়ের পর)",taka(total))}{R("আপনার তথ্য",mask(acct))}</div>
    {!buy&&<p className="text-xs text-slate-500 bg-teal-50 rounded-lg p-2.5 mt-3">যাচাই শেষে টাকা আপনার ওয়ালেটে জমা হবে। এরপর উইথড্র করতে পারবেন।</p>}
    <div className="grid grid-cols-2 gap-3 mt-4"><button className="btn2" onClick={()=>setStage(1)}>সম্পাদনা</button><button className="btn" onClick={()=>setStage(3)}>{buy?"পেমেন্টে যান":"পরের ধাপ"}</button></div></div>}
-  {stage===3&&<>{buy&&!manual?<><Step n={3} title="অটো পেমেন্ট"><AutoPay amountPoisha={total} busy={busy} onPay={autoPay}/></Step>
-    {err&&<p className="text-red-600 text-sm mt-3 bg-red-50 rounded-xl p-3">{err}</p>}
-    <button className="btn2 mt-4" onClick={()=>setStage(2)}>পিছনে</button></>
-   :buy?<Step n={3} title="পেমেন্ট মেথড"><MethodPicker methods={methods} pm={pm} setPm={setPm}>{null}</MethodPicker>
-    {pm&&<ProviderCard pm={pm} amount={taka(total)}><Proof tx={tx} setTx={setTx} file={file} setFile={setFile} prev={prev} setPrev={setPrev} setErr={setErr} allowProof={allowProof}/></ProviderCard>}</Step>
+  {stage===3&&<>{buy?<Step n={3} title="পেমেন্ট মেথড"><MethodPicker methods={methods} pm={pm} setPm={setPm}>{null}</MethodPicker>
+    {pm&&<ProviderCard pm={pm} amount={taka(total)}><Proof tx={tx} setTx={setTx} file={file} setFile={setFile} prev={prev} setPrev={setPrev} setErr={setErr} progress={prog}/></ProviderCard>}</Step>
    :<Step n={3} title="USD পাঠান"><div className="rounded-2xl bg-navy text-white p-4"><p className="text-sm">এই অ্যাকাউন্টে USD পাঠান:</p><b className="text-yellow-300 text-lg break-all block mt-1">{S(w.receiveAccount)||"অ্যাডমিন এখনো যোগ করেনি"}</b>{S(w.receiveAccount)&&<div className="mt-1"><CopyBtn text={S(w.receiveAccount)}/></div>}
     {w.sellInstructions&&<p className="mt-2 text-xs whitespace-pre-line text-white/80">{S(w.sellInstructions)}</p>}
-    <div className="mt-3"><Proof tx={tx} setTx={setTx} file={file} setFile={setFile} prev={prev} setPrev={setPrev} setErr={setErr} allowProof={allowProof} label="USD পাঠানোর ট্রানজেকশন/রেফারেন্স আইডি"/></div></div></Step>}
+    <div className="mt-3"><Proof tx={tx} setTx={setTx} file={file} setFile={setFile} prev={prev} setPrev={setPrev} setErr={setErr} progress={prog} label="USD পাঠানোর ট্রানজেকশন/রেফারেন্স আইডি"/></div></div></Step>}
    {err&&<p className="text-red-600 text-sm mt-3 bg-red-50 rounded-xl p-3">{err}</p>}
    <div className="grid grid-cols-2 gap-3 mt-4"><button className="btn2" onClick={()=>setStage(2)}>পিছনে</button><button className="btn" disabled={busy||(buy&&!pm)} onClick={submit}>{busy?<Loader2 className="animate-spin" size={18}/>:"জমা দিন (যাচাইয়ের জন্য)"}</button></div>
    <p className="text-xs text-slate-400 text-center mt-3">ট্রানজেকশন আইডি জমা দিলেই অর্ডার সম্পন্ন হয় না। আমরা নিজে যাচাই করে স্ট্যাটাস আপডেট করি।</p></>}

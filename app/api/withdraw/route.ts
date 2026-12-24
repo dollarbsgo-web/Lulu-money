@@ -15,8 +15,10 @@ export async function POST(req:Request){
  if(!m&&!DEF.includes(mid))return NextResponse.json({error:"মেথড পাওয়া যায়নি"},{status:400});
  const isBank=(m?.type==="bank")||/bank/i.test(mid)||/bank/i.test(String(m?.name||""));const d=b.details||{};
  const det:any={};
- if(isBank){det.bank=str(d.bank);det.holder=str(d.holder);det.branch=str(d.branch);det.account=str(d.account,40);det.routing=str(d.routing,20);
-  if(!det.bank||!det.holder||det.account.length<6)return NextResponse.json({error:"ব্যাংকের নাম, অ্যাকাউন্ট হোল্ডার ও অ্যাকাউন্ট নম্বর দিন"},{status:400});}
+ if(isBank){det.bank=str(d.bank);det.holder=str(d.holder);det.branch=str(d.branch);det.account=str(d.account,40);det.routing=str(d.routing,20);det.accountType=str(d.accountType,10);
+  if(!det.bank||!det.holder||!det.branch||det.account.length<6)return NextResponse.json({error:"ব্যাংকের নাম, হোল্ডার, ব্রাঞ্চ ও অ্যাকাউন্ট নম্বর দিন"},{status:400});
+  if(!/^\d{9}$/.test(det.routing))return NextResponse.json({error:"রাউটিং নম্বর ৯ ডিজিটের হতে হবে"},{status:400});
+  if(!["Savings","Current"].includes(det.accountType))return NextResponse.json({error:"অ্যাকাউন্টের ধরন (Savings/Current) বেছে নিন"},{status:400});}
  else{det.number=str(d.number,20);det.holder=str(d.holder);if(!/^01[3-9]\d{8}$/.test(det.number))return NextResponse.json({error:"সঠিক মোবাইল নম্বর দিন"},{status:400});}
  const min=Math.round(Number(m?.minAmount||0)*100),max=Math.round(Number(m?.maxAmount||0)*100),fee=Math.round(amount*Number(m?.feePercent||0)/100);
  if(min&&amount<min)return NextResponse.json({error:`সর্বনিম্ন ৳${min/100}`},{status:400});if(max&&amount>max)return NextResponse.json({error:`সর্বোচ্চ ৳${max/100}`},{status:400});

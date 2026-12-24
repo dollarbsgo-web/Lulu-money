@@ -6,7 +6,7 @@ export const itemFields=(cats:[string,string][]):F[]=>[
  {k:"price",l:"Fixed Price (৳)",t:"number",hint:"নির্দিষ্ট দামের সার্ভিস হলে"},{k:"rate",l:"Rate per unit (৳)",t:"number",hint:"পরিমাণ অনুযায়ী দাম হলে"},{k:"unit",l:"Unit",t:"text",ph:"USD"},
  {k:"minAmount",l:"Minimum",t:"number"},{k:"maxAmount",l:"Maximum",t:"number"},{k:"feePercent",l:"Service Charge (%)",t:"number"},{k:"priceLabel",l:"Price Label (ঐচ্ছিক)",t:"text"},
  {k:"shortDescription",l:"Short Description",t:"textarea"},{k:"fullDescription",l:"Full Description",t:"textarea"},{k:"features",l:"Features (প্রতি লাইনে একটি)",t:"lines"},
- {k:"terms",l:"Requirements / শর্ত",t:"textarea"},{k:"inputLabel",l:"ইউজারের কাছে কী তথ্য চাইবেন",t:"text",ph:"Ad Account ID"},{k:"deliveryNote",l:"Delivery Instructions",t:"textarea"},
+ {k:"terms",l:"Requirements / শর্ত",t:"textarea"},{k:"inputLabel",l:"ইউজারের কাছে কী তথ্য চাইবেন",t:"text",ph:"Ad Account ID"},{k:"deliveryNote",l:"Delivery Instructions",t:"textarea"},{k:"packages",l:"প্যাকেজ (প্রতি লাইনে: নাম|দাম|মেয়াদ) — যেমন: Netflix 1 Month|450|30 দিন",t:"textarea",hint:"দিলে ইউজার প্যাকেজ বেছে নেবে; সার্ভারে দাম মিলিয়ে ওয়ালেট থেকে কাটা হবে"},{k:"demo",l:"DEMO ব্যাজ (টেস্ট সার্ভিস হলে লিখুন: demo)",t:"text"},
  {k:"whatsappAfter",l:"পেমেন্ট অনুমোদনের পর WhatsApp বাটন",t:"bool"},{k:"availability",l:"Availability",t:"select",opts:AV},{k:"active",l:"Active",t:"bool"}];
 export const itemSub=(r:any)=>[r.price?`৳${r.price}`:r.rate?`৳${r.rate}/${r.unit||"unit"}`:"মূল্য নেই",r.type].filter(Boolean).join(" • ");
 export const draft=(names:string[],extra:any)=>names.map(name=>({data:{name,active:false,availability:"available",...extra}}));

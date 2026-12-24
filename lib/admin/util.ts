@@ -24,7 +24,7 @@ export async function setOrderStatus(a:any,o:any,status:string,x:{reason?:string
  await runTransaction(db,async t=>{
   const oref=doc(db,"orders",o.id);const os=await t.get(oref);const cur:any=os.data();if(!cur)throw new Error("অর্ডার পাওয়া যায়নি");
   const was=cur.status;const terminal=["completed","rejected"].includes(was);
-  const walletOrder=cur.orderType==="deposit"||cur.orderType==="withdraw"||(cur.orderType==="sell"&&cur.creditToWallet);
+  const walletOrder=cur.orderType==="deposit"||cur.orderType==="withdraw"||(cur.orderType==="sell"&&cur.creditToWallet)||!!cur.paidFromBalance;
   if(was===status)throw new Error("অর্ডার আগে থেকেই এই স্ট্যাটাসে আছে");
   if(terminal){if(!x.correct)throw new Error("অর্ডার ইতিমধ্যে চূড়ান্ত — আবার প্রক্রিয়া করা যাবে না");if(walletOrder)throw new Error("ওয়ালেট-সংশ্লিষ্ট চূড়ান্ত অর্ডার সংশোধন করা যাবে না। প্রয়োজনে Wallet Management থেকে ম্যানুয়াল অ্যাডজাস্টমেন্ট করুন (কারণসহ)।");}
   const final=["completed","rejected"].includes(status);const bref=doc(db,"balances",cur.userId);let bal:any={};
@@ -37,6 +37,7 @@ export async function setOrderStatus(a:any,o:any,status:string,x:{reason?:string
    if(cur.orderType==="deposit"&&status==="completed"){const m=cur.amountPoisha||0;t.set(bref,{available:av+m,totalDeposit:(bal.totalDeposit||0)+m,updatedAt:serverTimestamp()},{merge:true});led("deposit",m,av,av+m,`ডিপোজিট #${id8}`);}
    else if(cur.orderType==="sell"&&status==="completed"){const m=cur.totalPoisha||0;t.set(bref,{available:av+m,totalSellCredit:(bal.totalSellCredit||0)+m,updatedAt:serverTimestamp()},{merge:true});led("sell_credit",m,av,av+m,`সেল ক্রেডিট #${id8}`);}
    else if(cur.orderType==="withdraw"&&status==="completed"){const m=cur.amountPoisha||0;if(rs<m)throw new Error("রিজার্ভ ব্যালেন্স মিলছে না");t.set(bref,{reserved:rs-m,totalWithdrawn:(bal.totalWithdrawn||0)+m,updatedAt:serverTimestamp()},{merge:true});led("withdraw",m,av,av,`উইথড্র পরিশোধ #${id8} (নেট ${(cur.totalPoisha||0)/100})`);}
+   else if(cur.paidFromBalance&&status==="rejected"){const m=cur.totalPoisha||0;t.set(bref,{available:av+m,totalSpent:Math.max(0,(bal.totalSpent||0)-m),updatedAt:serverTimestamp()},{merge:true});led("refund",m,av,av+m,`অর্ডার বাতিল — ওয়ালেটে ফেরত #${id8}`);}
    else if(cur.orderType==="withdraw"&&status==="rejected"){const m=cur.amountPoisha||0;if(rs<m)throw new Error("রিজার্ভ ব্যালেন্স মিলছে না");t.set(bref,{reserved:rs-m,available:av+m,updatedAt:serverTimestamp()},{merge:true});led("withdraw_release",m,av,av+m,`উইথড্র বাতিল — ফেরত #${id8}`);}}
   t.update(oref,up);
   t.set(doc(collection(db,"notifications")),{audience:cur.userId,title,body,url:`/orders/${o.id}`,orderId:o.id,createdAt:serverTimestamp()});

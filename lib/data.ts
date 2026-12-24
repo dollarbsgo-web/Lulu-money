@@ -16,7 +16,10 @@ export function useSettings():any{
  const [s,setS]=useState<any>({...DEF,facebook:FB,appUrl:APP});
  useEffect(()=>onSnapshot(doc(db,"siteSettings","main"),x=>setS({...DEF,...(x.data()||{}),facebook:FB,appUrl:APP}),()=>{}),[]);
  return s;}
-export function usePayMethods(dir:"in"|"out"="in"):any[]|null{const d=useCol("paymentMethods");if(d===null)return null;const l=d.length?d:DEF_PM;return l.filter((m:any)=>!m.direction||m.direction==="both"||m.direction===dir);}
+export const isBank=(m:any)=>!!m&&(m.type==="bank"||/bank/i.test(String(m.id||"")+String(m.name||"")));
+// নম্বর/ব্যাংক তথ্য খালি থাকলে ইউজারকে মেথড দেখানো হয় না
+export const methodReady=(m:any,dir:string)=>dir==="out"?true:isBank(m)?!!(m.accountNumber&&m.accountName&&(m.bankName||m.name)):!!String(m.accountNumber||"").trim();
+export function usePayMethods(dir:"in"|"out"="in"):any[]|null{const d=useCol("paymentMethods");if(d===null)return null;const l=d.length?d:DEF_PM;return l.filter((m:any)=>(!m.direction||m.direction==="both"||m.direction===dir)&&methodReady(m,dir));}
 export function useFlag(k:string):boolean{const s=useSettings();return !!s[k];}
 export function useBalance(uid?:string):any{
  const [b,setB]=useState<any>(null);

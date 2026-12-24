@@ -1,5 +1,5 @@
 import {NextResponse} from "next/server";
-import {verifyUser,pushToAdmins,ORDER_LABEL} from "@/lib/server";
+import {verifyUser,pushToAdmins,pushToUsers,ORDER_LABEL} from "@/lib/server";
 export const runtime="nodejs";
 export async function POST(req:Request){
  const v=await verifyUser(req);if(v.err)return NextResponse.json({error:v.err},{status:v.status});
@@ -10,4 +10,5 @@ export async function POST(req:Request){
  await ref.set({adminNotified:true},{merge:true});
  const amt=o.usdCents?`$${(o.usdCents/100).toFixed(2)}`:`৳${((o.totalPoisha||0)/100).toLocaleString("en-IN")}`;
  const n=await pushToAdmins(a,{title:ORDER_LABEL(o),body:`${o.customerDetails?.name||"ইউজার"} • ${amt} • #${orderId.slice(0,8).toUpperCase()}`,url:`/admin/orders?open=${orderId}`});
+ await pushToUsers(a,[uid],{title:"অনুরোধ জমা হয়েছে ✅",body:`${ORDER_LABEL(o)} #${orderId.slice(0,8).toUpperCase()} পেয়েছি। যাচাই শেষে জানাব।`,url:`/orders/${orderId}`});
  return NextResponse.json({ok:true,pushed:n});}

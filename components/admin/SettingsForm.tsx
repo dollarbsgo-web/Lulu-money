@@ -4,10 +4,10 @@ import {doc,setDoc,serverTimestamp} from "firebase/firestore";
 import {Loader2} from "lucide-react";
 import {db} from "@/lib/firebase";import {useData} from "@/lib/admin/data";import {useAdmin} from "@/lib/admin/ctx";import {logAct,S} from "@/lib/admin/util";
 import {Fld,Img2,useFeedback} from "./ui";
-export type SF={k:string;l:string;t:"text"|"url"|"textarea"|"number"|"pairs"|"bool";hint?:string;ph?:string};
+export type SF={k:string;l:string;t:"text"|"url"|"textarea"|"number"|"pairs"|"bool";hint?:string;ph?:string;def?:boolean};
 export default function SettingsForm({fields,title}:{fields:SF[];title:string}){
  const d=useData();const adm=useAdmin();const fb=useFeedback();const [v,setV]=useState<any>(null);const [b,setB]=useState(false);const [e,setE]=useState("");
- useEffect(()=>{if(v===null&&d.ready){const o:any={};fields.forEach(f=>{const x=d.settings[f.k];o[f.k]=f.t==="bool"?!!x:f.t==="pairs"?(Array.isArray(x)?x.map((p:any)=>`${p.name||""}|${p.url||""}`).join("\n"):""):(x??"");});setV(o);}},[d.ready,d.settings]);
+ useEffect(()=>{if(v===null&&d.ready){const o:any={};fields.forEach(f=>{const x=d.settings[f.k];o[f.k]=f.t==="bool"?(x===undefined&&f.def!==undefined?f.def:!!x):f.t==="pairs"?(Array.isArray(x)?x.map((p:any)=>`${p.name||""}|${p.url||""}`).join("\n"):""):(x??"");});setV(o);}},[d.ready,d.settings]);
  if(!v)return null;
  const save=async()=>{setE("");const o:any={};
   for(const f of fields){const x=v[f.k];
